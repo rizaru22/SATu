@@ -292,15 +292,8 @@ class MasterManager extends Component
 
     public function deleteSchool(int $schoolId, DeleteSchoolService $deleteSchool): void
     {
-        $this->authorizeAdmin();
+        $this->authorizeSuperAdmin();
         $school = School::query()->findOrFail($schoolId);
-        $actor = auth()->user();
-
-        if ((int) $actor->school_id === $schoolId) {
-            session()->flash('master_notice', 'Sekolah tidak dapat dihapus menggunakan akun yang terikat pada sekolah tersebut. Silakan gunakan akun admin pusat.');
-
-            return;
-        }
 
         $schoolName = $school->name;
         $deleteSchool->delete($school);
@@ -656,5 +649,11 @@ class MasterManager extends Component
     {
         $user = auth()->user();
         abort_unless($user instanceof User && $user->isAdmin(), 403);
+    }
+
+    protected function authorizeSuperAdmin(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->isSuperAdmin(), 403, 'Hanya Super Admin Pusat yang dapat menghapus sekolah.');
     }
 }
