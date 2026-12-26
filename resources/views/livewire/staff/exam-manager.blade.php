@@ -353,16 +353,16 @@
                                                     <div class="row g-2 mb-2">
                                                         <div class="col-12 col-md-4">
                                                             <label class="form-label small">Mata pelajaran</label>
-                                                            <select class="form-select form-select-sm @error('subjectId') is-invalid @enderror" wire:model="subjectId">
+                                                            <select class="form-select form-select-sm @error('subjectId') is-invalid @enderror" wire:model="editSubjectId">
                                                                 @foreach ($subjects as $subject)
                                                                     <option value="{{ $subject->id }}">{{ $subject->code }} — {{ $subject->name }}</option>
                                                                 @endforeach
                                                             </select>
-                                                            @error('subjectId')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                            @error('editSubjectId')<div class="text-danger small">{{ $message }}</div>@enderror
                                                         </div>
                                                         <div class="col-12 col-md-4">
                                                             <label class="form-label small">Guru pengampu</label>
-                                                            <select class="form-select form-select-sm" wire:model="teacherId">
+                                                            <select class="form-select form-select-sm" wire:model="editTeacherId">
                                                                 <option value="">-- Belum ditentukan --</option>
                                                                 @foreach ($teachers as $teacher)
                                                                     <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
@@ -371,8 +371,8 @@
                                                         </div>
                                                         <div class="col-6 col-md-2">
                                                             <label class="form-label small">Durasi (menit)</label>
-                                                            <input type="number" min="5" max="480" class="form-control form-control-sm" wire:model="durationMinutes">
-                                                            @error('durationMinutes')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                            <input type="number" min="5" max="480" class="form-control form-control-sm" wire:model="editDurationMinutes">
+                                                            @error('editDurationMinutes')<div class="text-danger small">{{ $message }}</div>@enderror
                                                         </div>
                                                         <div class="col-6 col-md-3">
                                                             <label class="form-label small">Mulai</label>
@@ -389,7 +389,7 @@
                                                     <div class="d-flex flex-wrap gap-3 mb-3">
                                                         @foreach ($classes as $class)
                                                             <label class="form-check small mb-0">
-                                                                <input class="form-check-input" type="checkbox" value="{{ $class->id }}" wire:model="selectedClassIds">
+                                                                <input class="form-check-input" type="checkbox" value="{{ $class->id }}" wire:model="editSelectedClassIds">
                                                                 <span class="form-check-label">{{ $class->name }}</span>
                                                             </label>
                                                         @endforeach
