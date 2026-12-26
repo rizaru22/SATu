@@ -343,6 +343,7 @@ class ExamManager extends Component
                 'examSubjects.teacher',
                 'examSubjects.classes',
                 'examSittings.rooms.proctor',
+                'examSittings.rooms.studentAssignments',
                 'examAssignments.student.schoolClass',
             ])->find($this->selectedExamId)
             : null;
