@@ -78,6 +78,7 @@ class MasterManager extends Component
     protected function currentImportType(): ImportEntityType
     {
         return match ($this->tab) {
+            'schools' => ImportEntityType::Schools,
             'classes' => ImportEntityType::Classes,
             'subjects' => ImportEntityType::Subjects,
             'students' => ImportEntityType::Students,
@@ -88,7 +89,7 @@ class MasterManager extends Component
     public function openImport(): void
     {
         $this->authorizeAdmin();
-        abort_unless(in_array($this->tab, ['classes', 'subjects', 'students'], true), 404);
+        abort_unless(in_array($this->tab, ['schools', 'classes', 'subjects', 'students'], true), 404);
         $this->resetImport();
         $this->importOpen = true;
     }
@@ -602,6 +603,8 @@ class MasterManager extends Component
 
         return view('livewire.staff.master-manager', [
             'schools' => $schools,
+            'importBatches' => ImportBatch::query()->with('school')->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->latest()->limit(5)->get(),
+            'importHeaders' => ($headers = $this->currentImportType()->expectedHeaders()) && $this->tab === 'students' && $this->importTargetClassId !== null ? array_values(array_diff($headers, ['class_code'])) : $headers,
             'classes' => $classes,
             'subjects' => $subjects,
             'students' => $students,
