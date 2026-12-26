@@ -26,14 +26,15 @@ class RolePermissionSeeder extends Seeder
         $permissionIds = [];
 
         foreach ($permissions as $name => $label) {
-            $permission = Permission::query()->updateOrCreate(
-                ['name' => $name],
-                ['label' => $label],
-            );
+            $permission = Permission::query()->updateOrCreate(['name' => $name], ['label' => $label]);
             $permissionIds[$name] = $permission->id;
         }
 
         $roleDefinitions = [
+            RoleName::SuperAdmin->value => [
+                'label' => RoleName::SuperAdmin->label(),
+                'permissions' => array_keys($permissions),
+            ],
             RoleName::Admin->value => [
                 'label' => RoleName::Admin->label(),
                 'permissions' => array_keys($permissions),
@@ -49,16 +50,8 @@ class RolePermissionSeeder extends Seeder
         ];
 
         foreach ($roleDefinitions as $name => $definition) {
-            $role = Role::query()->updateOrCreate(
-                ['name' => $name],
-                ['label' => $definition['label']],
-            );
-
-            $syncIds = array_map(
-                fn (string $permissionName): int => $permissionIds[$permissionName],
-                $definition['permissions'],
-            );
-
+            $role = Role::query()->updateOrCreate(['name' => $name], ['label' => $definition['label']]);
+            $syncIds = array_map(fn (string $permissionName): int => $permissionIds[$permissionName], $definition['permissions']);
             $role->permissions()->sync($syncIds);
         }
     }
