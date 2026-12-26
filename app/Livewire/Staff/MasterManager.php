@@ -190,6 +190,17 @@ class MasterManager extends Component
         session()->flash('master_notice', 'Impor data berhasil dikonfirmasi dan disimpan.');
     }
 
+    public function updatedTab(): void
+    {
+        $this->importOpen = false;
+        $this->resetImport();
+    }
+
+    public function updatedImportFile(): void
+    {
+        $this->reset(['importPreviewBatchId', 'importPreviewRows', 'importPreviewErrors']);
+    }
+
     public function updatedSelectedSchoolId(): void
     {
         $this->importTargetClassId = null;
@@ -620,7 +631,7 @@ class MasterManager extends Component
 
         return view('livewire.staff.master-manager', [
             'schools' => $schools,
-            'importBatches' => ImportBatch::query()->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->latest()->limit(20)->get(),
+            'importBatches' => ImportBatch::query()->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->where('entity_type', $this->currentImportType()->value)->latest()->limit(5)->get(),
             'importHeaders' => $importHeaders,
             'classes' => $classes,
             'subjects' => $subjects,
