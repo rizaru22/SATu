@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
         }
 
         if (! $superAdminPassword) {
-            throw new \\RuntimeException('Set SATU_SUPER_ADMIN_PASSWORD before running DatabaseSeeder outside local/testing.');
+            throw new \RuntimeException('Set SATU_SUPER_ADMIN_PASSWORD before running DatabaseSeeder outside local/testing.');
         }
 
         $superAdmin = User::query()->firstOrNew(['email' => $superAdminEmail]);
@@ -98,7 +98,8 @@ class DatabaseSeeder extends Seeder
         );
 
         $roles = Role::query()->pluck('id', 'name');
-        $superAdmin->roles()->syncWithoutDetaching([$roles[RoleName::SuperAdmin->value]]);\n        $admin->roles()->syncWithoutDetaching([$roles[RoleName::Admin->value]]);
+        $superAdmin->roles()->syncWithoutDetaching([$roles[RoleName::SuperAdmin->value]]);
+        $admin->roles()->syncWithoutDetaching([$roles[RoleName::Admin->value]]);
         $teacher->roles()->syncWithoutDetaching([$roles[RoleName::Teacher->value]]);
         $proctor->roles()->syncWithoutDetaching([$roles[RoleName::Proctor->value]]);
 
