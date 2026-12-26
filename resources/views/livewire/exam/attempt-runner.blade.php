@@ -1,4 +1,10 @@
 <div class="container py-4">
+<style>
+    .question-rich-content img { max-width: 100%; height: auto; }
+    .question-rich-content p:last-child { margin-bottom: 0; }
+    .question-rich-content { overflow-wrap: anywhere; }
+</style>
+
     <div class="satu-card p-3 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
             <div class="small text-secondary">{{ $attempt->examAssignment->exam->title }} · {{ $attempt->examAssignment->student->name }}</div>
@@ -73,7 +79,7 @@
                             <span class="small text-secondary">{{ $saveNotice !== '' ? $saveNotice : 'Auto-save aktif' }}</span>
                         </div>
 
-                        <div class="fs-5 mb-4">{!! nl2br(e((string) ($snapshot['prompt'] ?? ''))) !!}</div>
+                        <div class="fs-5 mb-4">{!! $snapshot['prompt'] ?? '' !!}</div>
 
                         @if ($qType === 'multiple_choice')
                             <div class="d-grid gap-2">
@@ -89,7 +95,7 @@
                                         wire:click="selectSingleOption('{{ $optKey }}')"
                                         class="btn text-start p-3 {{ $selected ? 'btn-primary' : 'btn-outline-secondary' }}"
                                     >
-                                        <strong class="me-2">{{ $optKey }}.</strong> {{ $optLabel }}
+                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content">{!! $optLabel !!}</span>
                                     </button>
                                 @endforeach
                             </div>
@@ -108,7 +114,7 @@
                                         class="btn text-start p-3 {{ $selected ? 'btn-primary' : 'btn-outline-secondary' }}"
                                     >
                                         <span class="me-2">{{ $selected ? '[✓]' : '[ ]' }}</span>
-                                        <strong class="me-2">{{ $optKey }}.</strong> {{ $optLabel }}
+                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content">{!! $optLabel !!}</span>
                                     </button>
                                 @endforeach
                             </div>
