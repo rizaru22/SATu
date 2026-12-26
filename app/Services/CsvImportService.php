@@ -180,6 +180,14 @@ class CsvImportService
         return DB::transaction(function () use ($batch, $validRows, $actor): ImportBatch {
             foreach ($validRows as $row) {
                 match ($batch->entity_type) {
+                    ImportEntityType::Schools => School::query()->updateOrCreate(
+                        ['code' => $row['code']],
+                        [
+                            'name' => $row['name'],
+                            'timezone' => $row['timezone'] !== '' ? $row['timezone'] : 'Asia/Jakarta',
+                            'status' => $row['status'] !== '' ? $row['status'] : RecordStatus::Active->value,
+                        ],
+                    ),
                     ImportEntityType::Classes => SchoolClass::query()->updateOrCreate(
                         ['school_id' => $batch->school_id, 'code' => $row['code']],
                         [
@@ -241,7 +249,7 @@ class CsvImportService
             return 'Status harus active atau inactive.';
         }
 
-        if ($entityType === ImportEntityType::Classes || $entityType === ImportEntityType::Subjects) {
+        if (in_array($entityType, [ImportEntityType::Schools, ImportEntityType::Classes, ImportEntityType::Subjects], true)) {
             if ($row['code'] === '' || $row['name'] === '') {
                 return 'Kolom code dan name wajib diisi.';
             }
