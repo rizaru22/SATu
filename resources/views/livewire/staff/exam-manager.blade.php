@@ -258,50 +258,87 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
                     </form>
 
-                    <div class="small fw-semibold text-secondary mb-2">C. Tempatkan peserta ke ruang</div>
-                    <form id="exam-placement" wire:submit="assignStudentRoom" class="row g-2">
-                        <div class="col-5">
-                            <select class="form-select form-select-sm" wire:model="placeStudentId">
-                                <option value="">-- Pilih Siswa --</option>
-                                @foreach ($students as $student)
-                                    <option wire:key="pl-stu-{{ $student->id }}" value="{{ $student->id }}">{{ $student->name }}</option>
+                    <div class="small fw-semibold text-secondary mb-2">C. Penempatan peserta (tabel)</div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <input type="search" class="form-control form-control-sm" wire:model.live.debounce.350ms="studentSearch" placeholder="Cari nama, NISN, atau nomor induk">
+                        </div>
+                        <div class="col-md-6">
+                            <select class="form-select form-select-sm" wire:model.live="placementClassFilter">
+                                <option value="">Semua kelas</option>
+                                @foreach ($classes as $class)
+                                    <option value="{{ $class->id }}">{{ $class->name }}</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-5">
-                            <select class="form-select form-select-sm" wire:model="placeRoomId">
-                                <option value="">-- Pilih Ruang --</option>
-                                @foreach ($selectedExam->examSittings as $sitting)
-                                    @foreach ($sitting->rooms as $room)
-                                        <option wire:key="pl-rm-{{ $room->id }}" value="{{ $room->id }}">{{ $sitting->code }} · {{ $room->name }}</option>
-                                    @endforeach
+                    </div>
+                    <form wire:submit="saveBulkPlacements" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                        <span class="small text-secondary">Tempatkan peserta terpilih ke:</span>
+                        <select class="form-select form-select-sm" style="max-width:260px" wire:model="placeRoomId">
+                            <option value="">-- Pilih sesi & ruang --</option>
+                            @foreach ($selectedExam->examSittings as $sitting)
+                                @foreach ($sitting->rooms as $room)
+                                    <option value="{{ $room->id }}">{{ $sitting->name }} · {{ $room->name }} ({{ $room->code }})</option>
                                 @endforeach
-                            </select>
-                        </div>
-                        <div class="col-2"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Tempatkan</button></div>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">Terapkan ke Terpilih</button>
                     </form>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.placement-check').forEach(el => el.checked = this.checked)"></th><th>Peserta</th><th>Kelas</th><th>Sesi</th><th>Ruang</th><th>Aksi</th></tr></thead>
+                            <tbody>
+                                @forelse ($students as $student)
+                                    <tr wire:key="placement-row-{{ $student->id }}">
+                                        <td><input class="form-check-input placement-check" type="checkbox" value="{{ $student->id }}" wire:model="selectedStudentIds"></td>
+                                        <td><div class="fw-semibold small">{{ $student->name }}</div><div class="text-secondary small">{{ $student->nisn ?? $student->student_number ?? '-' }}</div></td>
+                                        <td class="small">{{ $student->schoolClass?->name ?? '-' }}</td>
+                                        <td class="small">{{ $student->activeRoomAssignment?->room?->sitting?->name ?? 'Belum ditempatkan' }}</td>
+                                        <td>
+                                            <select class="form-select form-select-sm" wire:model="placementRoomIds.{{ $student->id }}">
+                                                <option value="">-- Pilih ruang --</option>
+                                                @foreach ($selectedExam->examSittings as $sitting)
+                                                    @foreach ($sitting->rooms as $room)
+                                                        <option value="{{ $room->id }}">{{ $sitting->code }} · {{ $room->code }} — {{ $room->name }}</option>
+                                                    @endforeach
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td><button type="button" class="btn btn-outline-primary btn-sm" wire:click="saveStudentPlacement({{ $student->id }})">Simpan</button></td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="6" class="text-secondary small text-center">Tidak ada peserta yang cocok.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    {{ $students->links() }}
                 </div>
 
                 <div class="satu-card p-3 p-lg-4" id="exam-credentials">
                     <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
-                        <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
+                        <div class="d-flex gap-2">
+                            <button type="button" wire:click="printAllCards" class="btn btn-outline-secondary btn-sm">Muat / Cetak Semua Kartu</button>
+                            <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
+                        </div>
                     </div>
                     <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Siswa</th><th>Username</th><th>Aksi</th></tr></thead>
+                            <thead><tr><th>Siswa</th><th>Username</th><th>Kartu / Password</th><th>Aksi</th></tr></thead>
                             <tbody>
                                 @forelse ($selectedExam->examAssignments as $ea)
                                     <tr wire:key="ea-row-{{ $ea->id }}">
                                         <td class="small">{{ $ea->student->name }}</td>
                                         <td class="small"><code>{{ $ea->username }}</code></td>
+                                        <td class="small">{{ $ea->printable_password ? 'Siap dicetak' : 'Perlu reset password untuk cetak ulang' }}</td>
                                         <td>
                                             <button type="button" wire:click="resetParticipantPassword({{ $ea->id }})" class="btn btn-outline-secondary btn-sm">Reset Password</button>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="text-secondary small">Belum ada kredensial diterbitkan.</td></tr>
+                                    <tr><td colspan="4" class="text-secondary small">Belum ada kredensial diterbitkan.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -313,7 +350,7 @@
         @if ($printableCards !== [])
             <div class="satu-card p-3 p-lg-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
-                    <h2 class="h5 fw-bold mb-0">Kartu Peserta Siap Cetak (Password Hanya Ditampilkan Sekali)</h2>
+                    <h2 class="h5 fw-bold mb-0">Kartu Peserta</h2>
                     <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Kartu</button>
                 </div>
                 <div class="row g-3">
@@ -325,7 +362,7 @@
                                 <div class="small">NISN / No. Induk: {{ $card['nisn'] ?? '-' }} / {{ $card['student_number'] ?? '-' }}</div>
                                 <hr class="my-2">
                                 <div class="small">Username: <code>{{ $card['username'] }}</code></div>
-                                <div class="small">Password: <code>{{ $card['password'] }}</code></div>
+                                <div class="small">Password: <code>{{ $card['password'] ?? 'Password belum tersedia — gunakan Reset Password' }}</code></div>
                                 <div class="small text-secondary mt-1">Masuk melalui: {{ route('exam.login') }}</div>
                             </div>
                         </div>
