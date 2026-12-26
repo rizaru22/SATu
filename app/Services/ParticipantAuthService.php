@@ -118,7 +118,7 @@ class ParticipantAuthService
 
     public function hasSelectedExam(): bool
     {
-        return session()->boolean(self::SELECTED_EXAM_KEY);
+        return (bool) session()->get(self::SELECTED_EXAM_KEY, false);
     }
 
     public function currentAssignment(): ?ExamAssignment
@@ -158,6 +158,6 @@ class ParticipantAuthService
 
     public function logout(): void
     {
-        session()->forget(self::SESSION_KEY);
+        session()->forget([self::SESSION_KEY, self::SELECTED_EXAM_KEY]);
     }
 }
