@@ -258,6 +258,59 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
                     </form>
 
+                    <div class="small fw-semibold text-secondary mb-2">C. Kelola sesi dan ruang</div>
+                    <div class="list-group list-group-flush small mb-2">
+                        @forelse ($selectedExam->examSittings as $sitting)
+                            <div class="list-group-item px-0">
+                                @if ($editingSittingId === $sitting->id)
+                                    <form wire:submit="updateSitting" class="row g-2 align-items-center">
+                                        <div class="col-3"><input class="form-control form-control-sm text-uppercase" wire:model="editSittingCode" placeholder="Kode sesi"></div>
+                                        <div class="col-6"><input class="form-control form-control-sm" wire:model="editSittingName" placeholder="Nama sesi"></div>
+                                        <div class="col-3 d-flex gap-1">
+                                            <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+                                            <button class="btn btn-outline-secondary btn-sm" type="button" wire:click="cancelEditSitting">Batal</button>
+                                        </div>
+                                        @error('editSittingCode')<div class="text-danger">{{ $message }}</div>@enderror
+                                        @error('editSittingName')<div class="text-danger">{{ $message }}</div>@enderror
+                                    </form>
+                                @else
+                                    <div class="d-flex justify-content-between align-items-center gap-2">
+                                        <div><strong>{{ $sitting->code }}</strong> — {{ $sitting->name }}</div>
+                                        <button type="button" class="btn btn-outline-primary btn-sm" wire:click="editSitting({{ $sitting->id }})">Ubah sesi</button>
+                                    </div>
+                                @endif
+
+                                <div class="ms-3 mt-2">
+                                    @forelse ($sitting->rooms as $room)
+                                        <div class="py-2 border-top">
+                                            @if ($editingRoomId === $room->id)
+                                                <form wire:submit="updateRoom" class="row g-2 align-items-center">
+                                                    <div class="col-3"><input class="form-control form-control-sm text-uppercase" wire:model="editRoomCode" placeholder="Kode ruang"></div>
+                                                    <div class="col-6"><input class="form-control form-control-sm" wire:model="editRoomName" placeholder="Nama ruang"></div>
+                                                    <div class="col-3 d-flex gap-1">
+                                                        <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
+                                                        <button class="btn btn-outline-secondary btn-sm" type="button" wire:click="cancelEditRoom">Batal</button>
+                                                    </div>
+                                                    @error('editRoomCode')<div class="text-danger">{{ $message }}</div>@enderror
+                                                    @error('editRoomName')<div class="text-danger">{{ $message }}</div>@enderror
+                                                </form>
+                                            @else
+                                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                                    <div>{{ $room->code }} — {{ $room->name }} <span class="text-secondary">({{ $room->studentAssignments->whereNull('ends_at')->count() }} peserta)</span></div>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="editRoom({{ $room->id }})">Ubah ruang</button>
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @empty
+                                        <div class="text-secondary py-1">Belum ada ruang pada sesi ini.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-secondary">Belum ada sesi yang dibuat.</div>
+                        @endforelse
+                    </div>
+
                
             </div>
         </div>
