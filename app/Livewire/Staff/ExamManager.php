@@ -219,7 +219,7 @@ class ExamManager extends Component
             ],
         );
 
-        $examSubject->classes()->sync($this->editSelectedClassIds);
+        $examSubject->classes()->sync($this->selectedClassIds);
         $this->reset(['subjectId', 'teacherId', 'selectedClassIds']);
         session()->flash('exam_notice', 'Mapel ujian berhasil ditambahkan.');
     }
@@ -253,7 +253,7 @@ class ExamManager extends Component
         ]);
         $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->editSubjectId)->where('id', '!=', $examSubject->id)->exists();
         if ($duplicate) {
-            $this->addError('subjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
+            $this->addError('editSubjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
             return;
         }
 
@@ -264,7 +264,7 @@ class ExamManager extends Component
             'starts_at' => $this->editSubjectStartsAt !== '' ? $this->editSubjectStartsAt : null,
             'ends_at' => $this->editSubjectEndsAt !== '' ? $this->editSubjectEndsAt : null,
         ]);
-        $examSubject->classes()->sync($this->selectedClassIds);
+        $examSubject->classes()->sync($this->editSelectedClassIds);
         $this->cancelEditExamSubject();
         session()->flash('exam_notice', 'Pengaturan mata pelajaran ujian berhasil diperbarui.');
     }
@@ -282,8 +282,8 @@ class ExamManager extends Component
 
     public function cancelEditExamSubject(): void
     {
-        $this->reset(['editingExamSubjectId', 'subjectId', 'teacherId', 'durationMinutes', 'editSubjectStartsAt', 'editSubjectEndsAt', 'selectedClassIds']);
-        $this->durationMinutes = 60;
+        $this->reset(['editingExamSubjectId', 'editSubjectId', 'editTeacherId', 'editDurationMinutes', 'editSubjectStartsAt', 'editSubjectEndsAt', 'editSelectedClassIds']);
+        $this->editDurationMinutes = 60;
         $this->resetValidation();
     }
 
