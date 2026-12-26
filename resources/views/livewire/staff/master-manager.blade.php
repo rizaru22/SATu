@@ -26,6 +26,7 @@
     </ul>
 
     @if ($tab === 'schools')
+        @include('livewire.staff.partials.contextual-import')
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
@@ -175,6 +176,7 @@
             </div>
         </div>
     @else
+        @include('livewire.staff.partials.contextual-import')
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
