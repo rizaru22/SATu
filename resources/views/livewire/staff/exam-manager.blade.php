@@ -429,7 +429,7 @@
                 </div>
             </div>
         </div>
- <div class="row satu-card p-3 p-lg-4" id="exam-credentials">
+ <div class="row satu-card p-3 p-lg-4 mb-4" id="exam-credentials">
                     <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
@@ -459,7 +459,7 @@
                     </div>
                 </div>
         @if ($printableCards !== [])
-            <div class="satu-card p-3 p-lg-4 mb-4">
+            <div class="row satu-card p-3 p-lg-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
                     <h2 class="h5 fw-bold mb-0">Kartu Peserta</h2>
                     <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Kartu</button>
