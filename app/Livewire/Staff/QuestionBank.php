@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Livewire\Staff;
+
+use App\Enums\QuestionType;
+use App\Enums\RecordStatus;
+use App\Models\ExamSubject;
+use App\Models\Question;
+use App\Models\User;
+use App\Services\QuestionDuplicationService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
+use Livewire\Component;
+
+class QuestionBank extends Component
+{
+    public ?int $selectedExamSubjectId = null;
+
+    public ?int $sourceExamSubjectId = null;
+
+    public string $type = 'multiple_choice';
+
+    public string $prompt = '';
+
+    public string $optionA = '';
+
+    public string $optionB = '';
+
+    public string $optionC = '';
+
+    public string $optionD = '';
+
+    public string $correctSingle = 'A';
+
+    /** @var list<string> */
+    public array $correctMulti = [];
+
+    public string $shortAnswerPrimary = '';
+
+    public string $shortAnswerAlternatives = '';
+
+    public string $scoreWeight = '10';
+
+    public function mount(): void
+    {
+        $this->authorizeTeacher();
+        $this->selectedExamSubjectId = $this->accessibleExamSubjectsQuery()->value('id');
+    }
+
+    public function addQuestion(): void
+    {
+        $this->authorizeTeacher();
+
+        $this->validate([
+            'selectedExamSubjectId' => ['required', 'exists:exam_subjects,id'],
+            'type' => ['required', 'in:multiple_choice,multi_select,short_answer,essay'],
+            'prompt' => ['required', 'string'],
+            'scoreWeight' => ['required', 'numeric', 'min:0.5', 'max:1000'],
+        ]);
+
+        $examSubject = $this->accessibleExamSubjectsQuery()->findOrFail($this->selectedExamSubjectId);
+        $questionType = QuestionType::from($this->type);
+
+        $options = null;
+        $answerKey = null;
+        $acceptedAnswers = null;
+
+        if ($questionType === QuestionType::MultipleChoice || $questionType === QuestionType::MultiSelect) {
+            $this->validate([
+                'optionA' => ['required', 'string'],
+                'optionB' => ['required', 'string'],
+                'optionC' => ['nullable', 'string'],
+                'optionD' => ['nullable', 'string'],
+            ]);
+
+            $options = array_values(array_filter([
+                ['key' => 'A', 'label' => trim($this->optionA)],
+                ['key' => 'B', 'label' => trim($this->optionB)],
+                trim($this->optionC) !== '' ? ['key' => 'C', 'label' => trim($this->optionC)] : null,
+                trim($this->optionD) !== '' ? ['key' => 'D', 'label' => trim($this->optionD)] : null,
+            ]));
+
+            if ($questionType === QuestionType::MultipleChoice) {
+                $answerKey = ['key' => $this->correctSingle];
+            } else {
+                if ($this->correctMulti === []) {
+                    $this->addError('correctMulti', 'Pilih minimal satu kunci jawaban benar.');
+
+                    return;
+                }
+                $answerKey = ['keys' => $this->correctMulti];
+            }
+        } elseif ($questionType === QuestionType::ShortAnswer) {
+            $this->validate([
+                'shortAnswerPrimary' => ['required', 'string', 'max:255'],
+            ]);
+
+            $answerKey = ['text' => trim($this->shortAnswerPrimary)];
+            $alternatives = array_values(array_filter(array_map(
+                fn (string $item): string => trim($item),
+                explode(',', $this->shortAnswerAlternatives),
+            )));
+            $acceptedAnswers = $alternatives !== [] ? $alternatives : null;
+        }
+
+        $nextPos = ((int) Question::query()->where('exam_subject_id', $examSubject->id)->max('position')) + 1;
+
+        Question::query()->create([
+            'exam_subject_id' => $examSubject->id,
+            'type' => $questionType->value,
+            'prompt' => trim($this->prompt),
+            'options' => $options,
+            'answer_key' => $answerKey,
+            'accepted_answers' => $acceptedAnswers,
+            'score_weight' => number_format((float) $this->scoreWeight, 2, '.', ''),
+            'position' => $nextPos,
+            'status' => RecordStatus::Active->value,
+        ]);
+
+        $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
+        $this->correctSingle = 'A';
+        session()->flash('question_notice', 'Soal berhasil ditambahkan ke bank soal.');
+    }
+
+    public function duplicateFrom(QuestionDuplicationService $duplicationService): void
+    {
+        $this->authorizeTeacher();
+
+        $this->validate([
+            'selectedExamSubjectId' => ['required', 'exists:exam_subjects,id'],
+            'sourceExamSubjectId' => ['required', 'exists:exam_subjects,id'],
+        ]);
+
+        $target = $this->accessibleExamSubjectsQuery()->findOrFail($this->selectedExamSubjectId);
+        $source = ExamSubject::query()->findOrFail($this->sourceExamSubjectId);
+
+        try {
+            $count = $duplicationService->duplicateQuestions($source, $target);
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('sourceExamSubjectId', $message);
+                }
+            }
+
+            return;
+        }
+
+        session()->flash('question_notice', "{$count} soal berhasil diduplikasi sebagai record baru.");
+    }
+
+    public function deactivateQuestion(int $questionId): void
+    {
+        $this->authorizeTeacher();
+        $question = Question::query()->findOrFail($questionId);
+        $this->accessibleExamSubjectsQuery()->findOrFail($question->exam_subject_id);
+        $question->update(['status' => RecordStatus::Inactive->value]);
+    }
+
+    public function render(): View
+    {
+        $this->authorizeTeacher();
+
+        $examSubjects = $this->accessibleExamSubjectsQuery()
+            ->with(['exam', 'subject'])
+            ->orderByDesc('id')
+            ->get();
+
+        $allExamSubjects = ExamSubject::query()
+            ->with(['exam', 'subject'])
+            ->orderByDesc('id')
+            ->get();
+
+        $questions = $this->selectedExamSubjectId
+            ? Question::query()
+                ->where('exam_subject_id', $this->selectedExamSubjectId)
+                ->where('status', RecordStatus::Active->value)
+                ->orderBy('position')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        return view('livewire.staff.question-bank', [
+            'examSubjects' => $examSubjects,
+            'allExamSubjects' => $allExamSubjects,
+            'questions' => $questions,
+            'types' => QuestionType::cases(),
+        ])->layout('layouts.staff', ['title' => 'Bank Soal & Duplikasi']);
+    }
+
+    /**
+     * @return Builder<ExamSubject>
+     */
+    protected function accessibleExamSubjectsQuery()
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        $query = ExamSubject::query();
+
+        if (! $user->isAdmin()) {
+            $query->where('teacher_id', $user->id);
+        }
+
+        return $query;
+    }
+
+    protected function authorizeTeacher(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->hasAnyRole('admin', 'teacher'), 403);
+    }
+}

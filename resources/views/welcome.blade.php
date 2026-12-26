@@ -20,6 +20,7 @@
                     <span class="brand-subtitle text-uppercase">Sistem Asesmen Terpadu</span>
                 </span>
             </a>
+            <a href="{{ route('login') }}" class="btn btn-outline-primary btn-sm fw-semibold">Login Staf</a>
         </div>
     </nav>
 

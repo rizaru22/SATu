@@ -1,0 +1,274 @@
+<div>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 no-print">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Ujian, Sesi, Ruang &amp; Kartu Peserta</h1>
+            <p class="text-secondary mb-0">Atur judul ujian, mapel &amp; jadwal, sesi/ruang, penempatan siswa, serta penerbitan kartu peserta.</p>
+        </div>
+        <div style="min-width: 260px;">
+            <select class="form-select" wire:model.live="selectedExamId" aria-label="Pilih Ujian">
+                <option value="">-- Pilih Judul Ujian --</option>
+                @foreach ($exams as $exam)
+                    <option wire:key="exm-opt-{{ $exam->id }}" value="{{ $exam->id }}">{{ $exam->code }} — {{ $exam->title }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
+    @if (session('exam_notice'))
+        <div class="alert alert-success small no-print">{{ session('exam_notice') }}</div>
+    @endif
+
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-12 col-lg-5">
+            <div class="satu-card p-3 p-lg-4">
+                <h2 class="h6 fw-bold mb-3">Buat Judul Ujian Baru</h2>
+                <form wire:submit="createExam">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Sekolah</label>
+                        <select class="form-select" wire:model="selectedSchoolId">
+                            @foreach ($schools as $school)
+                                <option wire:key="ex-sch-{{ $school->id }}" value="{{ $school->id }}">{{ $school->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold">Kode Ujian</label>
+                            <input type="text" class="form-control text-uppercase @error('examCode') is-invalid @enderror" wire:model="examCode" placeholder="SAS-2026">
+                            @error('examCode') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold">Tahun Ajaran</label>
+                            <input type="text" class="form-control" wire:model="academicYear" placeholder="2026/2027">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Judul Ujian</label>
+                        <input type="text" class="form-control @error('examTitle') is-invalid @enderror" wire:model="examTitle" placeholder="Sumatif Akhir Semester">
+                        @error('examTitle') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Periode</label>
+                            <input type="text" class="form-control" wire:model="period">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Batas Pindah Tab</label>
+                            <input type="number" min="1" max="10" class="form-control" wire:model="tabSwitchLimit">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Simpan Judul Ujian</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <div class="satu-card p-3 p-lg-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Daftar Judul Ujian</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Kode &amp; Judul</th><th>Batas Tab</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach ($exams as $exam)
+                                <tr wire:key="exm-row-{{ $exam->id }}">
+                                    <td>
+                                        <div class="fw-semibold">{{ $exam->code }}</div>
+                                        <div class="small text-secondary">{{ $exam->title }}</div>
+                                    </td>
+                                    <td class="small">{{ $exam->tab_switch_limit }}x</td>
+                                    <td>
+                                        <select class="form-select form-select-sm" wire:change="updateExamStatus({{ $exam->id }}, $event.target.value)">
+                                            @foreach (\App\Enums\ExamStatus::cases() as $st)
+                                                <option value="{{ $st->value }}" @selected($exam->status === $st)>{{ $st->label() }}</option>
+                                            @endforeach
+                                        </select>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if ($selectedExam)
+        <div class="row g-4 mb-4 no-print">
+            <div class="col-12 col-lg-6">
+                <div class="satu-card p-3 p-lg-4 mb-4">
+                    <h2 class="h6 fw-bold mb-3">Tambah Mapel ke {{ $selectedExam->code }}</h2>
+                    <form wire:submit="addExamSubject">
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Mata Pelajaran</label>
+                                <select class="form-select @error('subjectId') is-invalid @enderror" wire:model="subjectId">
+                                    <option value="">-- Pilih --</option>
+                                    @foreach ($subjects as $subject)
+                                        <option wire:key="es-sub-{{ $subject->id }}" value="{{ $subject->id }}">{{ $subject->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Guru Mapel</label>
+                                <select class="form-select" wire:model="teacherId">
+                                    <option value="">-- Opsional --</option>
+                                    @foreach ($teachers as $teacher)
+                                        <option wire:key="es-t-{{ $teacher->id }}" value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Durasi (menit)</label>
+                                <input type="number" class="form-control" wire:model="durationMinutes">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Mulai</label>
+                                <input type="datetime-local" class="form-control" wire:model="subjectStartsAt">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Selesai</label>
+                                <input type="datetime-local" class="form-control" wire:model="subjectEndsAt">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold d-block">Kelas Peserta (kosongkan untuk semua kelas)</label>
+                            @foreach ($classes as $class)
+                                <div class="form-check form-check-inline" wire:key="es-cls-{{ $class->id }}">
+                                    <input class="form-check-input" type="checkbox" id="es-cls-{{ $class->id }}" value="{{ $class->id }}" wire:model="selectedClassIds">
+                                    <label class="form-check-label small" for="es-cls-{{ $class->id }}">{{ $class->name }}</label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Simpan Mapel Ujian</button>
+                    </form>
+                </div>
+
+                <div class="satu-card p-3 p-lg-4">
+                    <h2 class="h6 fw-bold mb-3">Mapel Terjadwal</h2>
+                    <ul class="list-group list-group-flush small">
+                        @forelse ($selectedExam->examSubjects as $es)
+                            <li class="list-group-item px-0 d-flex justify-content-between" wire:key="es-item-{{ $es->id }}">
+                                <div>
+                                    <strong>{{ $es->subject->name }}</strong> ({{ $es->duration_minutes }} mnt)
+                                    <div class="text-secondary">Guru: {{ $es->teacher?->name ?? '-' }}</div>
+                                </div>
+                                <span class="badge bg-info-subtle text-primary align-self-start">{{ $es->status->label() }}</span>
+                            </li>
+                        @empty
+                            <li class="list-group-item px-0 text-secondary">Belum ada mapel pada ujian ini.</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="satu-card p-3 p-lg-4 mb-4">
+                    <h2 class="h6 fw-bold mb-3">Sesi &amp; Ruang Pelaksanaan</h2>
+                    <form wire:submit="createSitting" class="row g-2 mb-3 pb-3 border-bottom">
+                        <div class="col-4"><input type="text" class="form-control form-control-sm text-uppercase" wire:model="sittingCode" placeholder="Kode Sesi"></div>
+                        <div class="col-8"><input type="text" class="form-control form-control-sm" wire:model="sittingName" placeholder="Nama Sesi"></div>
+                        <div class="col-5"><input type="datetime-local" class="form-control form-control-sm" wire:model="sittingStartsAt"></div>
+                        <div class="col-5"><input type="datetime-local" class="form-control form-control-sm" wire:model="sittingEndsAt"></div>
+                        <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Sesi</button></div>
+                    </form>
+
+                    <form wire:submit="createRoom" class="row g-2 mb-3 pb-3 border-bottom">
+                        <div class="col-6">
+                            <select class="form-select form-select-sm" wire:model="selectedSittingId">
+                                <option value="">-- Pilih Sesi --</option>
+                                @foreach ($selectedExam->examSittings as $sitting)
+                                    <option wire:key="sit-opt-{{ $sitting->id }}" value="{{ $sitting->id }}">{{ $sitting->code }} — {{ $sitting->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-3"><input type="text" class="form-control form-control-sm text-uppercase" wire:model="roomCode" placeholder="Kode Ruang"></div>
+                        <div class="col-3"><input type="number" class="form-control form-control-sm" wire:model="roomCapacity" placeholder="Kapasitas"></div>
+                        <div class="col-5"><input type="text" class="form-control form-control-sm" wire:model="roomName" placeholder="Nama Ruang"></div>
+                        <div class="col-5">
+                            <select class="form-select form-select-sm" wire:model="proctorId">
+                                <option value="">-- Pengawas --</option>
+                                @foreach ($proctors as $proctor)
+                                    <option wire:key="proc-opt-{{ $proctor->id }}" value="{{ $proctor->id }}">{{ $proctor->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
+                    </form>
+
+                    <form wire:submit="assignStudentRoom" class="row g-2">
+                        <div class="col-5">
+                            <select class="form-select form-select-sm" wire:model="placeStudentId">
+                                <option value="">-- Pilih Siswa --</option>
+                                @foreach ($students as $student)
+                                    <option wire:key="pl-stu-{{ $student->id }}" value="{{ $student->id }}">{{ $student->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <select class="form-select form-select-sm" wire:model="placeRoomId">
+                                <option value="">-- Pilih Ruang --</option>
+                                @foreach ($selectedExam->examSittings as $sitting)
+                                    @foreach ($sitting->rooms as $room)
+                                        <option wire:key="pl-rm-{{ $room->id }}" value="{{ $room->id }}">{{ $sitting->code }} · {{ $room->name }}</option>
+                                    @endforeach
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-2"><button type="submit" class="btn btn-outline-primary btn-sm w-100">Tempatkan</button></div>
+                    </form>
+                </div>
+
+                <div class="satu-card p-3 p-lg-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
+                        <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
+                    </div>
+                    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Siswa</th><th>Username</th><th>Aksi</th></tr></thead>
+                            <tbody>
+                                @forelse ($selectedExam->examAssignments as $ea)
+                                    <tr wire:key="ea-row-{{ $ea->id }}">
+                                        <td class="small">{{ $ea->student->name }}</td>
+                                        <td class="small"><code>{{ $ea->username }}</code></td>
+                                        <td>
+                                            <button type="button" wire:click="resetParticipantPassword({{ $ea->id }})" class="btn btn-outline-secondary btn-sm">Reset Password</button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="3" class="text-secondary small">Belum ada kredensial diterbitkan.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if ($printableCards !== [])
+            <div class="satu-card p-3 p-lg-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                    <h2 class="h5 fw-bold mb-0">Kartu Peserta Siap Cetak (Password Hanya Ditampilkan Sekali)</h2>
+                    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Kartu</button>
+                </div>
+                <div class="row g-3">
+                    @foreach ($printableCards as $card)
+                        <div class="col-12 col-md-6" wire:key="card-{{ $card['assignment_id'] }}">
+                            <div class="satu-print-card p-3">
+                                <div class="fw-bold text-primary mb-1">{{ $card['exam_title'] }} ({{ $card['exam_code'] }})</div>
+                                <div class="small">Nama: <strong>{{ $card['student_name'] }}</strong> ({{ $card['class_name'] }})</div>
+                                <div class="small">NISN / No. Induk: {{ $card['nisn'] ?? '-' }} / {{ $card['student_number'] ?? '-' }}</div>
+                                <hr class="my-2">
+                                <div class="small">Username: <code>{{ $card['username'] }}</code></div>
+                                <div class="small">Password: <code>{{ $card['password'] }}</code></div>
+                                <div class="small text-secondary mt-1">Masuk melalui: {{ route('exam.login') }}</div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+    @endif
+</div>

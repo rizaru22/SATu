@@ -1,0 +1,324 @@
+<?php
+
+namespace App\Livewire\Staff;
+
+use App\Enums\ExamStatus;
+use App\Enums\RecordStatus;
+use App\Enums\RoleName;
+use App\Models\CredentialIssuanceBatch;
+use App\Models\Exam;
+use App\Models\ExamAssignment;
+use App\Models\ExamRoom;
+use App\Models\ExamSitting;
+use App\Models\ExamSubject;
+use App\Models\School;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\Subject;
+use App\Models\User;
+use App\Services\CredentialIssuanceService;
+use App\Services\RoomPlacementService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
+
+class ExamManager extends Component
+{
+    public ?int $selectedSchoolId = null;
+
+    public ?int $selectedExamId = null;
+
+    // Exam form
+    public string $examCode = '';
+
+    public string $examTitle = '';
+
+    public string $academicYear = '2026/2027';
+
+    public string $period = 'Ganjil';
+
+    public int $tabSwitchLimit = 2;
+
+    // Exam subject form
+    public ?int $subjectId = null;
+
+    public ?int $teacherId = null;
+
+    public int $durationMinutes = 60;
+
+    public string $subjectStartsAt = '';
+
+    public string $subjectEndsAt = '';
+
+    /** @var list<int> */
+    public array $selectedClassIds = [];
+
+    // Sitting & room form
+    public string $sittingCode = '';
+
+    public string $sittingName = '';
+
+    public string $sittingStartsAt = '';
+
+    public string $sittingEndsAt = '';
+
+    public ?int $selectedSittingId = null;
+
+    public string $roomCode = '';
+
+    public string $roomName = '';
+
+    public int $roomCapacity = 32;
+
+    public ?int $proctorId = null;
+
+    // Placement
+    public ?int $placeStudentId = null;
+
+    public ?int $placeRoomId = null;
+
+    /** @var list<array<string, mixed>> */
+    public array $printableCards = [];
+
+    public function mount(): void
+    {
+        $this->authorizeAdmin();
+        $this->selectedSchoolId = auth()->user()->school_id ?? School::query()->value('id');
+        $this->selectedExamId = Exam::query()->latest()->value('id');
+        $this->sittingStartsAt = now()->format('Y-m-d\TH:i');
+        $this->sittingEndsAt = now()->addHours(4)->format('Y-m-d\TH:i');
+    }
+
+    public function createExam(): void
+    {
+        $this->authorizeAdmin();
+        $this->examCode = Str::upper(trim($this->examCode));
+        $this->examTitle = trim($this->examTitle);
+
+        $this->validate([
+            'selectedSchoolId' => ['required', 'exists:schools,id'],
+            'examCode' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('exams', 'code')->where('school_id', $this->selectedSchoolId),
+            ],
+            'examTitle' => ['required', 'string', 'max:255'],
+            'academicYear' => ['required', 'string', 'max:20'],
+            'period' => ['nullable', 'string', 'max:50'],
+            'tabSwitchLimit' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        /** @var User $actor */
+        $actor = auth()->user();
+
+        $exam = Exam::query()->create([
+            'school_id' => $this->selectedSchoolId,
+            'code' => $this->examCode,
+            'title' => $this->examTitle,
+            'academic_year' => $this->academicYear,
+            'period' => trim($this->period) !== '' ? trim($this->period) : null,
+            'tab_switch_limit' => $this->tabSwitchLimit,
+            'status' => ExamStatus::Active->value,
+            'created_by' => $actor->id,
+        ]);
+
+        $this->selectedExamId = $exam->id;
+        $this->reset(['examCode', 'examTitle', 'printableCards']);
+        session()->flash('exam_notice', 'Judul ujian berhasil dibuat.');
+    }
+
+    public function updateExamStatus(int $examId, string $status): void
+    {
+        $this->authorizeAdmin();
+        $exam = Exam::query()->findOrFail($examId);
+        $enumStatus = ExamStatus::from($status);
+        $exam->update(['status' => $enumStatus->value]);
+    }
+
+    public function addExamSubject(): void
+    {
+        $this->authorizeAdmin();
+
+        $this->validate([
+            'selectedExamId' => ['required', 'exists:exams,id'],
+            'subjectId' => ['required', 'exists:subjects,id'],
+            'teacherId' => ['nullable', 'exists:users,id'],
+            'durationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
+            'subjectStartsAt' => ['nullable', 'date'],
+            'subjectEndsAt' => ['nullable', 'date', 'after_or_equal:subjectStartsAt'],
+            'selectedClassIds' => ['array'],
+        ]);
+
+        $examSubject = ExamSubject::query()->updateOrCreate(
+            [
+                'exam_id' => $this->selectedExamId,
+                'subject_id' => $this->subjectId,
+            ],
+            [
+                'teacher_id' => $this->teacherId,
+                'duration_minutes' => $this->durationMinutes,
+                'starts_at' => $this->subjectStartsAt !== '' ? $this->subjectStartsAt : null,
+                'ends_at' => $this->subjectEndsAt !== '' ? $this->subjectEndsAt : null,
+                'status' => ExamStatus::Active->value,
+            ],
+        );
+
+        $examSubject->classes()->sync($this->selectedClassIds);
+        $this->reset(['subjectId', 'teacherId', 'selectedClassIds']);
+        session()->flash('exam_notice', 'Mapel ujian berhasil ditambahkan.');
+    }
+
+    public function createSitting(): void
+    {
+        $this->authorizeAdmin();
+        $this->sittingCode = Str::upper(trim($this->sittingCode));
+        $this->sittingName = trim($this->sittingName);
+
+        $this->validate([
+            'selectedExamId' => ['required', 'exists:exams,id'],
+            'sittingCode' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('exam_sittings', 'code')->where('exam_id', $this->selectedExamId),
+            ],
+            'sittingName' => ['required', 'string', 'max:255'],
+            'sittingStartsAt' => ['required', 'date'],
+            'sittingEndsAt' => ['required', 'date', 'after:sittingStartsAt'],
+        ]);
+
+        $sitting = ExamSitting::query()->create([
+            'exam_id' => $this->selectedExamId,
+            'code' => $this->sittingCode,
+            'name' => $this->sittingName,
+            'starts_at' => $this->sittingStartsAt,
+            'ends_at' => $this->sittingEndsAt,
+            'status' => RecordStatus::Active->value,
+        ]);
+
+        $this->selectedSittingId = $sitting->id;
+        $this->reset(['sittingCode', 'sittingName']);
+        session()->flash('exam_notice', 'Sesi pelaksanaan berhasil dibuat.');
+    }
+
+    public function createRoom(): void
+    {
+        $this->authorizeAdmin();
+        $this->roomCode = Str::upper(trim($this->roomCode));
+        $this->roomName = trim($this->roomName);
+
+        $this->validate([
+            'selectedSittingId' => ['required', 'exists:exam_sittings,id'],
+            'roomCode' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('exam_rooms', 'code')->where('exam_sitting_id', $this->selectedSittingId),
+            ],
+            'roomName' => ['required', 'string', 'max:255'],
+            'roomCapacity' => ['nullable', 'integer', 'min:1', 'max:500'],
+            'proctorId' => ['nullable', 'exists:users,id'],
+        ]);
+
+        ExamRoom::query()->create([
+            'exam_sitting_id' => $this->selectedSittingId,
+            'code' => $this->roomCode,
+            'name' => $this->roomName,
+            'capacity' => $this->roomCapacity,
+            'proctor_id' => $this->proctorId,
+        ]);
+
+        $this->reset(['roomCode', 'roomName']);
+        session()->flash('exam_notice', 'Ruang ujian berhasil ditambahkan.');
+    }
+
+    public function assignStudentRoom(RoomPlacementService $placementService): void
+    {
+        $this->authorizeAdmin();
+
+        $this->validate([
+            'placeStudentId' => ['required', 'exists:students,id'],
+            'placeRoomId' => ['required', 'exists:exam_rooms,id'],
+        ]);
+
+        /** @var User $actor */
+        $actor = auth()->user();
+        $student = Student::query()->findOrFail($this->placeStudentId);
+        $room = ExamRoom::query()->findOrFail($this->placeRoomId);
+
+        $placementService->assignOrMoveStudent($student, $room, $actor, 'Penempatan awal ruang ujian');
+        $this->reset(['placeStudentId', 'placeRoomId']);
+        session()->flash('exam_notice', 'Siswa berhasil ditempatkan ke ruang ujian.');
+    }
+
+    public function issueCredentials(CredentialIssuanceService $credentialService): void
+    {
+        $this->authorizeAdmin();
+
+        if ($this->selectedExamId === null) {
+            return;
+        }
+
+        /** @var User $actor */
+        $actor = auth()->user();
+        $exam = Exam::query()->findOrFail($this->selectedExamId);
+        $result = $credentialService->issueForExam($exam, $actor);
+
+        $this->printableCards = $result['cards'];
+        session()->flash(
+            'exam_notice',
+            "Batch {$result['batch']->batch_code} diterbitkan untuk {$result['batch']->recipient_count} peserta baru.",
+        );
+    }
+
+    public function resetParticipantPassword(int $assignmentId, CredentialIssuanceService $credentialService): void
+    {
+        $this->authorizeAdmin();
+
+        /** @var User $actor */
+        $actor = auth()->user();
+        $assignment = ExamAssignment::query()->findOrFail($assignmentId);
+        $card = $credentialService->resetPassword($assignment, $actor, 'Reset oleh administrator');
+
+        $this->printableCards = [$card];
+        session()->flash('exam_notice', "Password peserta {$card['student_name']} berhasil direset.");
+    }
+
+    public function render(): View
+    {
+        $this->authorizeAdmin();
+
+        $exams = Exam::query()->with('school')->latest()->get();
+        $selectedExam = $this->selectedExamId
+            ? Exam::query()->with([
+                'examSubjects.subject',
+                'examSubjects.teacher',
+                'examSubjects.classes',
+                'examSittings.rooms.proctor',
+                'examAssignments.student.schoolClass',
+            ])->find($this->selectedExamId)
+            : null;
+
+        $schoolId = $selectedExam->school_id ?? $this->selectedSchoolId;
+
+        return view('livewire.staff.exam-manager', [
+            'schools' => School::query()->orderBy('name')->get(),
+            'exams' => $exams,
+            'selectedExam' => $selectedExam,
+            'subjects' => $schoolId ? Subject::query()->where('school_id', $schoolId)->orderBy('name')->get() : collect(),
+            'classes' => $schoolId ? SchoolClass::query()->where('school_id', $schoolId)->orderBy('code')->get() : collect(),
+            'students' => $schoolId ? Student::query()->with(['schoolClass', 'activeRoomAssignment.room'])->where('school_id', $schoolId)->where('status', RecordStatus::Active->value)->orderBy('name')->get() : collect(),
+            'teachers' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Teacher->value, RoleName::Admin->value]))->orderBy('name')->get(),
+            'proctors' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Proctor->value, RoleName::Admin->value]))->orderBy('name')->get(),
+            'batches' => $selectedExam ? CredentialIssuanceBatch::query()->with('creator')->where('exam_id', $selectedExam->id)->latest()->get() : collect(),
+        ])->layout('layouts.staff', ['title' => 'Ujian, Sesi & Kartu']);
+    }
+
+    protected function authorizeAdmin(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->isAdmin(), 403);
+    }
+}
