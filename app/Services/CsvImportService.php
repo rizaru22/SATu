@@ -38,6 +38,7 @@ class CsvImportService
         string $fileName,
         string $csvContent,
         User $actor,
+        ?SchoolClass $targetClass = null,
     ): array {
         $cleanContent = preg_replace('/^\xEF\xBB\xBF/', '', $csvContent) ?? $csvContent;
 
@@ -58,6 +59,11 @@ class CsvImportService
 
         $header = array_map(fn (?string $col): string => trim((string) $col), str_getcsv($lines[0]));
         $expected = $entityType->expectedHeaders();
+
+        if ($entityType === ImportEntityType::Students && $targetClass !== null) {
+            abort_unless($targetClass->school_id === $school->id, 403);
+            $expected = array_values(array_diff($expected, ['class_code']));
+        }
 
         if ($header !== $expected) {
             throw ValidationException::withMessages([
@@ -95,6 +101,10 @@ class CsvImportService
 
             foreach ($expected as $colIndex => $colName) {
                 $row[$colName] = trim((string) ($cells[$colIndex] ?? ''));
+            }
+
+            if ($entityType === ImportEntityType::Students && $targetClass !== null) {
+                $row['class_code'] = $targetClass->code;
             }
 
             $rowError = $this->validateRow(
