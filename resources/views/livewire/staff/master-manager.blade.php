@@ -66,7 +66,7 @@
                                         <td class="text-end text-nowrap">
                                             <button type="button" wire:click="editSchool({{ $school->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
                                             <button type="button" wire:click="toggleSchoolStatus({{ $school->id }})" class="btn btn-outline-secondary btn-sm">{{ $school->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-                                            <button type="button" wire:click="deleteSchool({{ $school->id }})" wire:confirm="Hapus sekolah ini secara permanen? Hanya sekolah tanpa data terkait yang dapat dihapus." class="btn btn-outline-danger btn-sm">Hapus</button>
+                                            <button type="button" wire:click="deleteSchool({{ $school->id }})" wire:confirm="PERINGATAN: Hapus sekolah {{ $school->name }} secara permanen beserta SELURUH data terkait, termasuk akun pengguna, kelas, siswa, mata pelajaran, ujian, soal, jawaban, hasil, penempatan, token, dan riwayat impor? Tindakan ini tidak dapat dibatalkan. Lanjutkan penghapusan?" class="btn btn-outline-danger btn-sm">Hapus</button>
                                         </td>
                                     </tr>
                                 @endforeach
