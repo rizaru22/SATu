@@ -1,102 +1,161 @@
 <div>
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4 no-print">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Ujian, Sesi, Ruang &amp; Kartu Peserta</h1>
-            <p class="text-secondary mb-0">Atur judul ujian, mapel &amp; jadwal, sesi/ruang, penempatan siswa, serta penerbitan kartu peserta.</p>
-        </div>
-        <div style="min-width: 260px;">
-            <select class="form-select" wire:model.live="selectedExamId" aria-label="Pilih Ujian">
-                <option value="">-- Pilih Judul Ujian --</option>
-                @foreach ($exams as $exam)
-                    <option wire:key="exm-opt-{{ $exam->id }}" value="{{ $exam->id }}">{{ $exam->code }} — {{ $exam->title }}</option>
-                @endforeach
-            </select>
-        </div>
-    </div>
-
-    @if (session('exam_notice'))
-        <div class="alert alert-success small no-print">{{ session('exam_notice') }}</div>
-    @endif
-
-    <div class="row g-4 mb-4 no-print">
-        <div class="col-12 col-lg-5">
-            <div class="satu-card p-3 p-lg-4">
-                <h2 class="h6 fw-bold mb-3">Buat Judul Ujian Baru</h2>
-                <form wire:submit="createExam">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Sekolah</label>
-                        <select class="form-select" wire:model="selectedSchoolId">
-                            @foreach ($schools as $school)
-                                <option wire:key="ex-sch-{{ $school->id }}" value="{{ $school->id }}">{{ $school->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-5">
-                            <label class="form-label small fw-semibold">Kode Ujian</label>
-                            <input type="text" class="form-control text-uppercase @error('examCode') is-invalid @enderror" wire:model="examCode" placeholder="SAS-2026">
-                            @error('examCode') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
-                        <div class="col-7">
-                            <label class="form-label small fw-semibold">Tahun Ajaran</label>
-                            <input type="text" class="form-control" wire:model="academicYear" placeholder="2026/2027">
-                        </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Judul Ujian</label>
-                        <input type="text" class="form-control @error('examTitle') is-invalid @enderror" wire:model="examTitle" placeholder="Sumatif Akhir Semester">
-                        @error('examTitle') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Periode</label>
-                            <input type="text" class="form-control" wire:model="period">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold">Batas Pindah Tab</label>
-                            <input type="number" min="1" max="10" class="form-control" wire:model="tabSwitchLimit">
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Simpan Judul Ujian</button>
-                </form>
+    <style>
+        .exam-page .exam-muted { color: #64748b; }
+        .exam-page .exam-panel { border: 1px solid #e6ebf1; border-radius: 14px; background: #fff; }
+        .exam-page .exam-panel-title { color: #183b5b; font-weight: 700; }
+        .exam-page .exam-step { display:flex; align-items:center; gap:.65rem; padding:.8rem 1rem; border:1px solid #e5eaf0; border-radius:12px; background:#fff; color:#334155; text-decoration:none; height:100%; }
+        .exam-page .exam-step:hover { border-color:#9bbbd5; background:#f7fbff; }
+        .exam-page .exam-step-number { display:grid; place-items:center; width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:#eaf2f8; color:#12456d; font-weight:700; font-size:.8rem; }
+        .exam-page .form-label { color:#334155; }
+        .exam-page .table thead th { color:#526579; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; font-weight:700; white-space:nowrap; }
+        .exam-page .exam-details summary { cursor:pointer; list-style:none; }
+        .exam-page .exam-details summary::-webkit-details-marker { display:none; }
+        .exam-page .exam-details[open] summary { margin-bottom:1rem; }
+        .exam-page .exam-details summary .summary-icon { transition:transform .2s; }
+        .exam-page .exam-details[open] summary .summary-icon { transform:rotate(180deg); }
+        @media (max-width: 767.98px) { .exam-page .exam-step { padding:.65rem; font-size:.85rem; } }
+    </style>
+    <div class="exam-page">
+        <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-end gap-3 mb-4 no-print">
+            <div>
+                <div class="small fw-semibold text-primary mb-1">ADMINISTRATOR / PENGELOLAAN</div>
+                <h1 class="h3 fw-bold mb-1">Pengelolaan Ujian</h1>
+                <p class="exam-muted mb-0">Kelola ujian dari persiapan hingga kartu peserta dalam urutan yang jelas.</p>
+            </div>
+            <div class="bg-white border rounded-3 p-3" style="min-width:min(100%, 340px);">
+                <label class="form-label small fw-semibold mb-1" for="selectedExam">Ujian yang sedang dikelola</label>
+                <select id="selectedExam" class="form-select" wire:model.live="selectedExamId" aria-label="Pilih Ujian">
+                    <option value="">-- Pilih Judul Ujian --</option>
+                    @foreach ($exams as $exam)
+                        <option wire:key="exm-opt-{{ $exam->id }}" value="{{ $exam->id }}">{{ $exam->code }} — {{ $exam->title }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
 
-        <div class="col-12 col-lg-7">
-            <div class="satu-card p-3 p-lg-4 h-100">
-                <h2 class="h6 fw-bold mb-3">Daftar Judul Ujian</h2>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead><tr><th>Kode &amp; Judul</th><th>Batas Tab</th><th>Status</th></tr></thead>
-                        <tbody>
-                            @foreach ($exams as $exam)
-                                <tr wire:key="exm-row-{{ $exam->id }}">
-                                    <td>
-                                        <div class="fw-semibold">{{ $exam->code }}</div>
-                                        <div class="small text-secondary">{{ $exam->title }}</div>
-                                    </td>
-                                    <td class="small">{{ $exam->tab_switch_limit }}x</td>
-                                    <td>
-                                        <select class="form-select form-select-sm" wire:change="updateExamStatus({{ $exam->id }}, $event.target.value)">
-                                            @foreach (\App\Enums\ExamStatus::cases() as $st)
-                                                <option value="{{ $st->value }}" @selected($exam->status === $st)>{{ $st->label() }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+        @if (session('exam_notice'))
+            <div class="alert alert-success small no-print">{{ session('exam_notice') }}</div>
+        @endif
+
+        <div class="row g-3 mb-4 no-print">
+            <div class="col-12 col-xl-4">
+                <div class="exam-panel p-3 p-lg-4 h-100">
+                    <details class="exam-details">
+                        <summary class="d-flex justify-content-between align-items-center">
+                            <span>
+                                <span class="d-block small text-primary fw-semibold mb-1">MULAI DARI SINI</span>
+                                <span class="exam-panel-title">Buat judul ujian baru</span>
+                                <span class="d-block small exam-muted mt-1">Tambahkan ujian untuk mulai mengatur mapel dan peserta.</span>
+                            </span>
+                            <span class="summary-icon text-primary fs-5" aria-hidden="true">⌄</span>
+                        </summary>
+                        <form wire:submit="createExam">
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Sekolah</label>
+                                <select class="form-select" wire:model="selectedSchoolId">
+                                    @foreach ($schools as $school)
+                                        <option wire:key="ex-sch-{{ $school->id }}" value="{{ $school->id }}">{{ $school->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-5">
+                                    <label class="form-label small fw-semibold">Kode Ujian</label>
+                                    <input type="text" class="form-control text-uppercase @error('examCode') is-invalid @enderror" wire:model="examCode" placeholder="SAS-2026">
+                                    @error('examCode') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                                </div>
+                                <div class="col-7">
+                                    <label class="form-label small fw-semibold">Tahun Ajaran</label>
+                                    <input type="text" class="form-control" wire:model="academicYear" placeholder="2026/2027">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Judul Ujian</label>
+                                <input type="text" class="form-control @error('examTitle') is-invalid @enderror" wire:model="examTitle" placeholder="Sumatif Akhir Semester">
+                                @error('examTitle') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Periode</label>
+                                    <input type="text" class="form-control" wire:model="period">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Batas Pindah Tab</label>
+                                    <input type="number" min="1" max="10" class="form-control" wire:model="tabSwitchLimit">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Simpan judul ujian</button>
+                        </form>
+                    </details>
+                </div>
+            </div>
+            <div class="col-12 col-xl-8">
+                <div class="exam-panel p-3 p-lg-4 h-100">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h6 exam-panel-title mb-1">Daftar ujian</h2>
+                            <p class="small exam-muted mb-0">Pilih ujian untuk mengelola pengaturannya.</p>
+                        </div>
+                        <span class="badge rounded-pill text-bg-light">{{ $exams->count() }} ujian</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Kode &amp; judul</th><th>Tahun / periode</th><th>Status</th><th></th></tr></thead>
+                            <tbody>
+                                @forelse ($exams as $exam)
+                                    <tr wire:key="exm-row-{{ $exam->id }}" class="{{ $selectedExamId === $exam->id ? 'table-primary' : '' }}">
+                                        <td>
+                                            <div class="fw-semibold">{{ $exam->title }}</div>
+                                            <div class="small exam-muted">{{ $exam->code }} · {{ $exam->school->name }}</div>
+                                        </td>
+                                        <td class="small">{{ $exam->academic_year }}<br><span class="exam-muted">{{ $exam->period ?: '—' }}</span></td>
+                                        <td>
+                                            <select aria-label="Status {{ $exam->code }}" class="form-select form-select-sm" wire:change="updateExamStatus({{ $exam->id }}, $event.target.value)">
+                                                @foreach (\App\Enums\ExamStatus::cases() as $st)
+                                                    <option value="{{ $st->value }}" @selected($exam->status === $st)>{{ $st->label() }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm {{ $selectedExamId === $exam->id ? 'btn-primary' : 'btn-outline-primary' }}" wire:click="$set('selectedExamId', {{ $exam->id }})">
+                                                {{ $selectedExamId === $exam->id ? 'Dipilih' : 'Kelola' }}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="4" class="text-center text-secondary py-4">Belum ada ujian. Buat judul ujian pertama untuk memulai.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
     @if ($selectedExam)
+        <section class="exam-panel p-3 p-lg-4 mb-4 no-print">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="small text-primary fw-semibold mb-1">UJIAN TERPILIH</div>
+                    <h2 class="h5 fw-bold mb-1">{{ $selectedExam->title }}</h2>
+                    <div class="small exam-muted">{{ $selectedExam->code }} · {{ $selectedExam->academic_year }} · {{ $selectedExam->period ?: 'Tanpa periode' }}</div>
+                </div>
+                <div class="text-md-end">
+                    <span class="badge bg-primary-subtle text-primary">{{ $selectedExam->status->label() }}</span>
+                    <div class="small exam-muted mt-1">Batas pindah tab: {{ $selectedExam->tab_switch_limit }} kali</div>
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-subjects"><span class="exam-step-number">1</span><span><strong class="d-block">Mapel &amp; kelas</strong><small class="exam-muted">Atur jadwal dan guru</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-rooms"><span class="exam-step-number">2</span><span><strong class="d-block">Sesi &amp; ruang</strong><small class="exam-muted">Buat sesi dan ruang</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-placement"><span class="exam-step-number">3</span><span><strong class="d-block">Penempatan</strong><small class="exam-muted">Tempatkan peserta</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-credentials"><span class="exam-step-number">4</span><span><strong class="d-block">Kartu peserta</strong><small class="exam-muted">Terbitkan kredensial</small></span></a></div>
+            </div>
+        </section>
         <div class="row g-4 mb-4 no-print">
             <div class="col-12 col-lg-6">
-                <div class="satu-card p-3 p-lg-4 mb-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Mapel ke {{ $selectedExam->code }}</h2>
+                <div class="satu-card p-3 p-lg-4 mb-4" id="exam-subjects">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 1</span><h2 class="h6 fw-bold mb-1">Mata pelajaran &amp; kelas</h2><p class="small exam-muted mb-0">Tentukan mapel yang diujikan, guru, durasi, jadwal, dan kelas peserta.</p></div>
                     <form wire:submit="addExamSubject">
                         <div class="row g-2 mb-2">
                             <div class="col-6">
@@ -164,8 +223,9 @@
             </div>
 
             <div class="col-12 col-lg-6">
-                <div class="satu-card p-3 p-lg-4 mb-4">
-                    <h2 class="h6 fw-bold mb-3">Sesi &amp; Ruang Pelaksanaan</h2>
+                <div class="satu-card p-3 p-lg-4 mb-4" id="exam-rooms">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 2</span><h2 class="h6 fw-bold mb-1">Sesi &amp; ruang pelaksanaan</h2><p class="small exam-muted mb-0">Buat jadwal sesi terlebih dahulu, kemudian tambahkan ruang dan pengawas.</p></div>
+                    <div class="small fw-semibold text-secondary mb-2">A. Buat sesi</div>
                     <form wire:submit="createSitting" class="row g-2 mb-3 pb-3 border-bottom">
                         <div class="col-4"><input type="text" class="form-control form-control-sm text-uppercase" wire:model="sittingCode" placeholder="Kode Sesi"></div>
                         <div class="col-8"><input type="text" class="form-control form-control-sm" wire:model="sittingName" placeholder="Nama Sesi"></div>
@@ -174,6 +234,7 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Sesi</button></div>
                     </form>
 
+                    <div class="small fw-semibold text-secondary mb-2">B. Tambahkan ruang pada sesi</div>
                     <form wire:submit="createRoom" class="row g-2 mb-3 pb-3 border-bottom">
                         <div class="col-6">
                             <select class="form-select form-select-sm" wire:model="selectedSittingId">
@@ -197,7 +258,8 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
                     </form>
 
-                    <form wire:submit="assignStudentRoom" class="row g-2">
+                    <div class="small fw-semibold text-secondary mb-2">C. Tempatkan peserta ke ruang</div>
+                    <form id="exam-placement" wire:submit="assignStudentRoom" class="row g-2">
                         <div class="col-5">
                             <select class="form-select form-select-sm" wire:model="placeStudentId">
                                 <option value="">-- Pilih Siswa --</option>
@@ -220,7 +282,8 @@
                     </form>
                 </div>
 
-                <div class="satu-card p-3 p-lg-4">
+                <div class="satu-card p-3 p-lg-4" id="exam-credentials">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
                         <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
