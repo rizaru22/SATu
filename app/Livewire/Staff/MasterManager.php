@@ -35,6 +35,8 @@ class MasterManager extends Component
 
     public string $classGrade = '';
 
+    public ?int $editingClassId = null;
+
     // Subject form
     public string $subjectCode = '';
 
@@ -168,11 +170,26 @@ class MasterManager extends Component
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('classes', 'code')->where('school_id', $this->selectedSchoolId),
+                Rule::unique('classes', 'code')->where('school_id', $this->selectedSchoolId)->ignore($this->editingClassId),
             ],
             'className' => ['required', 'string', 'max:255'],
             'classGrade' => ['nullable', 'string', 'max:30'],
         ]);
+
+        if ($this->editingClassId) {
+            $class = SchoolClass::query()
+                ->where('school_id', $this->selectedSchoolId)
+                ->findOrFail($this->editingClassId);
+            $class->update([
+                'code' => $this->classCode,
+                'name' => $this->className,
+                'grade_level' => trim($this->classGrade) !== '' ? trim($this->classGrade) : null,
+            ]);
+            $this->reset(['editingClassId', 'classCode', 'className', 'classGrade']);
+            session()->flash('master_notice', 'Data kelas berhasil diperbarui.');
+
+            return;
+        }
 
         SchoolClass::query()->create([
             'school_id' => $this->selectedSchoolId,
@@ -184,6 +201,64 @@ class MasterManager extends Component
 
         $this->reset(['classCode', 'className', 'classGrade']);
         session()->flash('master_notice', 'Kelas berhasil ditambahkan.');
+    }
+
+    public function editClass(int $classId): void
+    {
+        $this->authorizeAdmin();
+        $class = SchoolClass::query()
+            ->where('school_id', $this->selectedSchoolId)
+            ->findOrFail($classId);
+
+        $this->editingClassId = $class->id;
+        $this->classCode = $class->code;
+        $this->className = $class->name;
+        $this->classGrade = $class->grade_level ?? '';
+        $this->resetValidation();
+    }
+
+    public function cancelEditClass(): void
+    {
+        $this->reset(['editingClassId', 'classCode', 'className', 'classGrade']);
+        $this->resetValidation();
+    }
+
+    public function toggleClassStatus(int $classId): void
+    {
+        $this->authorizeAdmin();
+        $class = SchoolClass::query()
+            ->where('school_id', $this->selectedSchoolId)
+            ->findOrFail($classId);
+
+        $class->update([
+            'status' => $class->status === RecordStatus::Active
+                ? RecordStatus::Inactive->value
+                : RecordStatus::Active->value,
+        ]);
+
+        session()->flash('master_notice', "Status kelas {$class->name} berhasil diperbarui.");
+    }
+
+    public function deleteClass(int $classId): void
+    {
+        $this->authorizeAdmin();
+        $class = SchoolClass::query()
+            ->where('school_id', $this->selectedSchoolId)
+            ->findOrFail($classId);
+
+        if ($class->students()->exists() || $class->examSubjects()->exists()) {
+            session()->flash('master_notice', 'Kelas tidak dapat dihapus karena sudah memiliki siswa atau penugasan ujian. Nonaktifkan kelas jika tidak lagi digunakan.');
+
+            return;
+        }
+
+        $class->delete();
+
+        if ($this->editingClassId === $classId) {
+            $this->cancelEditClass();
+        }
+
+        session()->flash('master_notice', 'Data kelas berhasil dihapus.');
     }
 
     public function saveSubject(): void
