@@ -12,6 +12,7 @@
         .exam-page .participant-card__title { font-size:15px; font-weight:800; letter-spacing:.06em; }
         .exam-page .participant-card__exam { margin-top:3px; font-weight:700; font-size:13px; }
         .exam-page .participant-card__school { font-size:12px; font-weight:600; }
+.exam-page .participant-card__exam-code { margin-top:2px; font-size:11px; font-weight:800; letter-spacing:.04em; color:#173b5b; }
         .exam-page .participant-card__divider { border-top:1px solid #64748b; margin:10px 0 12px; }
         .exam-page .participant-card__body { display:grid; gap:7px; }
         .exam-page .participant-card__row { display:grid; grid-template-columns:132px 10px minmax(0,1fr); gap:4px; align-items:start; }
@@ -604,6 +605,7 @@
                                     <div class="participant-card__title">KARTU PESERTA</div>
                                     <div class="participant-card__exam">{{ $card['exam_title'] }}</div>
                                     <div class="participant-card__school">{{ $card['school_name'] }}</div>
+                                    <div class="participant-card__exam-code">KODE UJIAN: {{ $card['exam_code'] }}</div>
                                 </header>
                                 <div class="participant-card__divider"></div>
                                 <div class="participant-card__body">
