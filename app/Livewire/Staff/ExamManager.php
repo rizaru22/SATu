@@ -89,11 +89,17 @@ class ExamManager extends Component
 
     public string $editSittingName = '';
 
+    public string $editSittingStartsAt = '';
+
+    public string $editSittingEndsAt = '';
+
     public ?int $editingRoomId = null;
 
     public string $editRoomCode = '';
 
     public string $editRoomName = '';
+
+    public ?int $editRoomProctorId = null;
 
     public string $roomCode = '';
 
@@ -363,6 +369,8 @@ class ExamManager extends Component
         $this->editingSittingId = $sitting->id;
         $this->editSittingCode = $sitting->code;
         $this->editSittingName = $sitting->name;
+        $this->editSittingStartsAt = $sitting->starts_at?->format('Y-m-d\\TH:i') ?? '';
+        $this->editSittingEndsAt = $sitting->ends_at?->format('Y-m-d\\TH:i') ?? '';
         $this->resetValidation();
     }
 
@@ -384,11 +392,15 @@ class ExamManager extends Component
                     ->ignore($sitting->id),
             ],
             'editSittingName' => ['required', 'string', 'max:255'],
+            'editSittingStartsAt' => ['required', 'date'],
+            'editSittingEndsAt' => ['required', 'date', 'after:editSittingStartsAt'],
         ]);
 
         $sitting->update([
             'code' => $this->editSittingCode,
             'name' => $this->editSittingName,
+            'starts_at' => $this->editSittingStartsAt,
+            'ends_at' => $this->editSittingEndsAt,
         ]);
 
         $this->cancelEditSitting();
@@ -397,7 +409,7 @@ class ExamManager extends Component
 
     public function cancelEditSitting(): void
     {
-        $this->reset(['editingSittingId', 'editSittingCode', 'editSittingName']);
+        $this->reset(['editingSittingId', 'editSittingCode', 'editSittingName', 'editSittingStartsAt', 'editSittingEndsAt']);
         $this->resetValidation();
     }
 
@@ -411,6 +423,7 @@ class ExamManager extends Component
         $this->editingRoomId = $room->id;
         $this->editRoomCode = $room->code;
         $this->editRoomName = $room->name;
+        $this->editRoomProctorId = $room->proctor_id;
         $this->resetValidation();
     }
 
@@ -432,11 +445,13 @@ class ExamManager extends Component
                     ->ignore($room->id),
             ],
             'editRoomName' => ['required', 'string', 'max:255'],
+            'editRoomProctorId' => ['nullable', 'integer', 'exists:users,id'],
         ]);
 
         $room->update([
             'code' => $this->editRoomCode,
             'name' => $this->editRoomName,
+            'proctor_id' => $this->editRoomProctorId,
         ]);
 
         $this->cancelEditRoom();
@@ -445,7 +460,7 @@ class ExamManager extends Component
 
     public function cancelEditRoom(): void
     {
-        $this->reset(['editingRoomId', 'editRoomCode', 'editRoomName']);
+        $this->reset(['editingRoomId', 'editRoomCode', 'editRoomName', 'editRoomProctorId']);
         $this->resetValidation();
     }
 
