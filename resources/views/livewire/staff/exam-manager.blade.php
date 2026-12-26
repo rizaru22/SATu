@@ -213,7 +213,7 @@
             </div>
         </section>
         <div class="row g-4 mb-4 no-print">
-            <div class="col-12 col-lg-6">
+            <div class="col-12">
                 <div class="satu-card p-3 p-lg-4 mb-4" id="exam-subjects">
                     <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 1</span><h2 class="h6 fw-bold mb-1">Mata pelajaran &amp; kelas</h2><p class="small exam-muted mb-0">Tentukan mapel yang diujikan, guru, durasi, jadwal, dan kelas peserta.</p></div>
                     <form wire:submit="addExamSubject">
@@ -298,6 +298,7 @@
                                 <option value="draft">Draf</option>
                                 <option value="published">Terjadwal</option>
                                 <option value="active">Berlangsung</option>
+                                <option value="inactive">Nonaktif</option>
                                 <option value="closed">Ditutup</option>
                                 <option value="archived">Arsip</option>
                             </select>
@@ -316,6 +317,7 @@
                                     <th>Durasi</th>
                                     <th>Jadwal</th>
                                     <th>Status</th>
+                                    <th class="text-end">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -335,10 +337,73 @@
                                                 <span class="text-secondary">Belum ditentukan</span>
                                             @endif
                                         </td>
-                                        <td><span class="badge {{ $es->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $es->status->label() }}</span></td>
+                                        <td><span class="badge {{ $es->status->value === 'active' ? 'bg-success-subtle text-success' : ($es->status->value === 'inactive' ? 'bg-secondary-subtle text-secondary' : 'bg-info-subtle text-primary') }}">{{ $es->status->label() }}</span></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-outline-primary btn-sm" wire:click="editExamSubject({{ $es->id }})">Ubah</button>
+                                            <button type="button" class="btn btn-sm {{ $es->status->value === 'active' ? 'btn-outline-danger' : 'btn-outline-success' }}" wire:click="toggleExamSubjectStatus({{ $es->id }})">
+                                                {{ $es->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            </button>
+                                        </td>
                                     </tr>
+                                    @if ($editingExamSubjectId === $es->id)
+                                        <tr wire:key="edit-scheduled-subject-{{ $es->id }}">
+                                            <td colspan="9">
+                                                <form wire:submit="updateExamSubject" class="border rounded-3 p-3 bg-light">
+                                                    <div class="fw-semibold small mb-2">Ubah pengaturan: {{ $es->subject->name }}</div>
+                                                    <div class="row g-2 mb-2">
+                                                        <div class="col-12 col-md-4">
+                                                            <label class="form-label small">Mata pelajaran</label>
+                                                            <select class="form-select form-select-sm @error('subjectId') is-invalid @enderror" wire:model="editSubjectId">
+                                                                @foreach ($subjects as $subject)
+                                                                    <option value="{{ $subject->id }}">{{ $subject->code }} — {{ $subject->name }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                            @error('editSubjectId')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                        </div>
+                                                        <div class="col-12 col-md-4">
+                                                            <label class="form-label small">Guru pengampu</label>
+                                                            <select class="form-select form-select-sm" wire:model="editTeacherId">
+                                                                <option value="">-- Belum ditentukan --</option>
+                                                                @foreach ($teachers as $teacher)
+                                                                    <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-6 col-md-2">
+                                                            <label class="form-label small">Durasi (menit)</label>
+                                                            <input type="number" min="5" max="480" class="form-control form-control-sm" wire:model="editDurationMinutes">
+                                                            @error('editDurationMinutes')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                        </div>
+                                                        <div class="col-6 col-md-3">
+                                                            <label class="form-label small">Mulai</label>
+                                                            <input type="datetime-local" class="form-control form-control-sm" wire:model="editSubjectStartsAt">
+                                                            @error('editSubjectStartsAt')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                        </div>
+                                                        <div class="col-6 col-md-3">
+                                                            <label class="form-label small">Selesai</label>
+                                                            <input type="datetime-local" class="form-control form-control-sm" wire:model="editSubjectEndsAt">
+                                                            @error('editSubjectEndsAt')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                        </div>
+                                                    </div>
+                                                    <div class="small fw-semibold mb-1">Kelas peserta</div>
+                                                    <div class="d-flex flex-wrap gap-3 mb-3">
+                                                        @foreach ($classes as $class)
+                                                            <label class="form-check small mb-0">
+                                                                <input class="form-check-input" type="checkbox" value="{{ $class->id }}" wire:model="editSelectedClassIds">
+                                                                <span class="form-check-label">{{ $class->name }}</span>
+                                                            </label>
+                                                        @endforeach
+                                                    </div>
+                                                    <div class="d-flex gap-2">
+                                                        <button type="submit" class="btn btn-primary btn-sm">Simpan perubahan</button>
+                                                        <button type="button" class="btn btn-outline-secondary btn-sm" wire:click="cancelEditExamSubject">Batal</button>
+                                                    </div>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @empty
-                                    <tr><td colspan="8" class="text-center text-secondary small py-4">Tidak ada mapel yang sesuai dengan filter.</td></tr>
+                                    <tr><td colspan="9" class="text-center text-secondary small py-4">Tidak ada mapel yang sesuai dengan filter.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

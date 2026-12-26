@@ -50,6 +50,21 @@ class ExamManager extends Component
 
     public int $durationMinutes = 60;
 
+    public ?int $editingExamSubjectId = null;
+
+    public string $editSubjectStartsAt = '';
+
+    public string $editSubjectEndsAt = '';
+
+    public ?int $editSubjectId = null;
+
+    public ?int $editTeacherId = null;
+
+    public int $editDurationMinutes = 60;
+
+    /** @var list<int> */
+    public array $editSelectedClassIds = [];
+
     public string $subjectStartsAt = '';
 
     public string $subjectEndsAt = '';
@@ -207,6 +222,69 @@ class ExamManager extends Component
         $examSubject->classes()->sync($this->selectedClassIds);
         $this->reset(['subjectId', 'teacherId', 'selectedClassIds']);
         session()->flash('exam_notice', 'Mapel ujian berhasil ditambahkan.');
+    }
+
+    public function editExamSubject(int $examSubjectId): void
+    {
+        $this->authorizeAdmin();
+        $examSubject = ExamSubject::query()->with('classes')->where('exam_id', $this->selectedExamId)->findOrFail($examSubjectId);
+        $this->editingExamSubjectId = $examSubject->id;
+        $this->editSubjectId = $examSubject->subject_id;
+        $this->editTeacherId = $examSubject->teacher_id;
+        $this->editDurationMinutes = $examSubject->duration_minutes;
+        $this->editSubjectStartsAt = $examSubject->starts_at?->format('Y-m-d\\TH:i') ?? '';
+        $this->editSubjectEndsAt = $examSubject->ends_at?->format('Y-m-d\\TH:i') ?? '';
+        $this->editSelectedClassIds = $examSubject->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->resetValidation();
+    }
+
+    public function updateExamSubject(): void
+    {
+        $this->authorizeAdmin();
+        $examSubject = ExamSubject::query()->where('exam_id', $this->selectedExamId)->findOrFail($this->editingExamSubjectId);
+        $this->validate([
+            'editSubjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', Exam::query()->findOrFail($this->selectedExamId)->school_id)],
+            'editTeacherId' => ['nullable', 'exists:users,id'],
+            'editDurationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
+            'editSubjectStartsAt' => ['nullable', 'date'],
+            'editSubjectEndsAt' => ['nullable', 'date', 'after_or_equal:editSubjectStartsAt'],
+            'editSelectedClassIds' => ['array'],
+            'editSelectedClassIds.*' => ['integer', 'exists:classes,id'],
+        ]);
+        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->editSubjectId)->where('id', '!=', $examSubject->id)->exists();
+        if ($duplicate) {
+            $this->addError('editSubjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
+            return;
+        }
+
+        $examSubject->update([
+            'subject_id' => $this->editSubjectId,
+            'teacher_id' => $this->editTeacherId,
+            'duration_minutes' => $this->editDurationMinutes,
+            'starts_at' => $this->editSubjectStartsAt !== '' ? $this->editSubjectStartsAt : null,
+            'ends_at' => $this->editSubjectEndsAt !== '' ? $this->editSubjectEndsAt : null,
+        ]);
+        $examSubject->classes()->sync($this->editSelectedClassIds);
+        $this->cancelEditExamSubject();
+        session()->flash('exam_notice', 'Pengaturan mata pelajaran ujian berhasil diperbarui.');
+    }
+
+    public function toggleExamSubjectStatus(int $examSubjectId): void
+    {
+        $this->authorizeAdmin();
+        $examSubject = ExamSubject::query()->where('exam_id', $this->selectedExamId)->findOrFail($examSubjectId);
+        $nextStatus = $examSubject->status === ExamStatus::Active ? ExamStatus::Inactive : ExamStatus::Active;
+        $examSubject->update(['status' => $nextStatus->value]);
+        session()->flash('exam_notice', $nextStatus === ExamStatus::Active
+            ? 'Mata pelajaran ujian berhasil diaktifkan.'
+            : 'Mata pelajaran ujian berhasil dinonaktifkan.');
+    }
+
+    public function cancelEditExamSubject(): void
+    {
+        $this->reset(['editingExamSubjectId', 'editSubjectId', 'editTeacherId', 'editDurationMinutes', 'editSubjectStartsAt', 'editSubjectEndsAt', 'editSelectedClassIds']);
+        $this->editDurationMinutes = 60;
+        $this->resetValidation();
     }
 
     public function createSitting(): void

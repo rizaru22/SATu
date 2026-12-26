@@ -163,14 +163,21 @@ class CredentialIssuanceService
 
     protected function generateUniqueUsername(Exam $exam, Student $student): string
     {
-        $prefix = Str::lower(preg_replace('/[^a-zA-Z0-9]/', '', $exam->code) ?: 'satu');
+        // Example: AAS-2-2627 + student number 111111 => AAS111111N27.
+        $prefix = Str::upper((string) (preg_match('/^[A-Za-z]+/', $exam->code, $matches) ? $matches[0] : 'SAT'));
         $identifier = $student->nisn ?: $student->student_number ?: (string) $student->id;
-        $cleanIdentifier = Str::lower(preg_replace('/[^a-zA-Z0-9]/', '', $identifier) ?: (string) $student->id);
-        $base = Str::limit($prefix.'_'.$cleanIdentifier, 68, '');
+        $digits = preg_replace('/\\D/', '', (string) $identifier) ?: (string) $student->id;
+        $shortIdentifier = Str::substr($digits, -6);
+        $year = preg_match('/(\\d{4})\\s*$/', (string) $exam->academic_year, $yearMatch)
+            ? Str::substr($yearMatch[1], -2)
+            : now()->format('y');
+        $base = Str::limit($prefix, 3, '').$shortIdentifier.'N'.$year;
         $candidate = $base;
+        $suffix = 1;
 
         while (ExamAssignment::query()->where('username', $candidate)->exists()) {
-            $candidate = $base.'_'.Str::lower(Str::random(4));
+            $candidate = $base.Str::padLeft((string) $suffix, 2, '0');
+            $suffix++;
         }
 
         return $candidate;
