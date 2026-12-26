@@ -314,12 +314,20 @@
                                         <td class="small">{{ $student->schoolClass?->name ?? '-' }}</td>
                                         <td class="small">{{ $currentPlacements->get($student->id)?->room?->sitting?->name ?? 'Belum ditempatkan' }}</td>
                                         <td>
+                                            <select class="form-select form-select-sm mb-1" wire:model.live="placementSittingIds.{{ $student->id }}">
+                                                <option value="">-- Pilih sesi --</option>
+                                                @foreach ($selectedExam->examSittings as $sitting)
+                                                    <option value="{{ $sitting->id }}" @selected(($placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id) == $sitting->id)>{{ $sitting->name }}</option>
+                                                @endforeach
+                                            </select>
                                             <select class="form-select form-select-sm" wire:model="placementRoomIds.{{ $student->id }}">
                                                 <option value="">-- Pilih ruang --</option>
                                                 @foreach ($selectedExam->examSittings as $sitting)
-                                                    @foreach ($sitting->rooms as $room)
-                                                        <option value="{{ $room->id }}" @selected(($placementRoomIds[$student->id] ?? $currentPlacements->get($student->id)?->exam_room_id) == $room->id)>{{ $sitting->code }} · {{ $room->code }} — {{ $room->name }}</option>
-                                                    @endforeach
+                                                    @if (($placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id) == $sitting->id)
+                                                        @foreach ($sitting->rooms as $room)
+                                                            <option value="{{ $room->id }}" @selected(($placementRoomIds[$student->id] ?? $currentPlacements->get($student->id)?->exam_room_id) == $room->id)>{{ $room->code }} — {{ $room->name }}</option>
+                                                        @endforeach
+                                                    @endif
                                                 @endforeach
                                             </select>
                                         </td>
