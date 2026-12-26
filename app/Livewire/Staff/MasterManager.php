@@ -90,6 +90,7 @@ class MasterManager extends Component
     public function openImport(): void
     {
         $this->authorizeAdmin();
+        if ($this->tab === 'schools') { $this->authorizeSuperAdmin(); }
         abort_unless(in_array($this->tab, ['schools', 'classes', 'subjects', 'students'], true), 404);
         $this->resetImport();
         $this->importOpen = true;
@@ -104,6 +105,7 @@ class MasterManager extends Component
     public function downloadImportTemplate()
     {
         $this->authorizeAdmin();
+        if ($this->tab === 'schools') { $this->authorizeSuperAdmin(); }
         $type = $this->currentImportType();
         $headers = $type->expectedHeaders();
 
@@ -126,6 +128,7 @@ class MasterManager extends Component
     public function previewImport(CsvImportService $importService): void
     {
         $this->authorizeAdmin();
+        if ($this->tab === 'schools') { $this->authorizeSuperAdmin(); }
         $type = $this->currentImportType();
 
         $this->validate([
@@ -166,6 +169,7 @@ class MasterManager extends Component
     public function commitImport(CsvImportService $importService): void
     {
         $this->authorizeAdmin();
+        if ($this->tab === 'schools') { $this->authorizeSuperAdmin(); }
 
         if ($this->importPreviewBatchId === null) {
             return;
@@ -222,7 +226,7 @@ class MasterManager extends Component
 
     public function saveSchool(): void
     {
-        $this->authorizeAdmin();
+        $this->authorizeSuperAdmin();
         $this->schoolCode = Str::upper(trim($this->schoolCode));
         $this->schoolName = trim($this->schoolName);
 
@@ -260,7 +264,7 @@ class MasterManager extends Component
 
     public function editSchool(int $schoolId): void
     {
-        $this->authorizeAdmin();
+        $this->authorizeSuperAdmin();
         $school = School::query()->findOrFail($schoolId);
 
         $this->editingSchoolId = $school->id;
@@ -279,7 +283,7 @@ class MasterManager extends Component
 
     public function toggleSchoolStatus(int $schoolId): void
     {
-        $this->authorizeAdmin();
+        $this->authorizeSuperAdmin();
         $school = School::query()->findOrFail($schoolId);
         $school->update([
             'status' => $school->status === RecordStatus::Active
@@ -292,15 +296,8 @@ class MasterManager extends Component
 
     public function deleteSchool(int $schoolId, DeleteSchoolService $deleteSchool): void
     {
-        $this->authorizeAdmin();
+        $this->authorizeSuperAdmin();
         $school = School::query()->findOrFail($schoolId);
-        $actor = auth()->user();
-
-        if ((int) $actor->school_id === $schoolId) {
-            session()->flash('master_notice', 'Sekolah tidak dapat dihapus menggunakan akun yang terikat pada sekolah tersebut. Silakan gunakan akun admin pusat.');
-
-            return;
-        }
 
         $schoolName = $school->name;
         $deleteSchool->delete($school);
@@ -656,5 +653,11 @@ class MasterManager extends Component
     {
         $user = auth()->user();
         abort_unless($user instanceof User && $user->isAdmin(), 403);
+    }
+
+    protected function authorizeSuperAdmin(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->isSuperAdmin(), 403, 'Hanya Super Admin Pusat yang dapat menghapus sekolah.');
     }
 }

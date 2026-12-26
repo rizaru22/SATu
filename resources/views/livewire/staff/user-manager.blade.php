@@ -16,12 +16,16 @@
                 <form wire:submit="createUser">
                     <div class="mb-2">
                         <label class="form-label small fw-semibold">Sekolah</label>
+                        @if (auth()->user()->isSuperAdmin())
                         <select class="form-select" wire:model="schoolId">
                             <option value="">-- Lintas Sekolah --</option>
                             @foreach ($schools as $school)
                                 <option wire:key="usr-sch-{{ $school->id }}" value="{{ $school->id }}">{{ $school->name }}</option>
                             @endforeach
                         </select>
+                        @else
+                            <input type="text" class="form-control" value="{{ auth()->user()->school?->name ?? 'Sekolah belum ditetapkan' }}" disabled>
+                        @endif
                     </div>
                     <div class="mb-2">
                         <label class="form-label small fw-semibold">Nama</label>
