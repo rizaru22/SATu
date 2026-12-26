@@ -258,7 +258,47 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
                     </form>
 
-                    <div class="small fw-semibold text-secondary mb-2">C. Penempatan peserta (tabel)</div>
+                <div class="satu-card p-3 p-lg-4" id="exam-credentials">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
+                        <div class="d-flex gap-2">
+                            <button type="button" wire:click="printAllCards" class="btn btn-outline-secondary btn-sm">Muat / Cetak Semua Kartu</button>
+                            <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Siswa</th><th>Username</th><th>Kartu / Password</th><th>Aksi</th></tr></thead>
+                            <tbody>
+                                @forelse ($selectedExam->examAssignments as $ea)
+                                    <tr wire:key="ea-row-{{ $ea->id }}">
+                                        <td class="small">{{ $ea->student->name }}</td>
+                                        <td class="small"><code>{{ $ea->username }}</code></td>
+                                        <td class="small">{{ $ea->printable_password ? 'Siap dicetak' : 'Perlu reset password untuk cetak ulang' }}</td>
+                                        <td>
+                                            <button type="button" wire:click="resetParticipantPassword({{ $ea->id }})" class="btn btn-outline-secondary btn-sm">Reset Password</button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="4" class="text-secondary small">Belum ada kredensial diterbitkan.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4 no-print" id="exam-placement">
+            <div class="col-12">
+                <div class="satu-card p-3 p-lg-4">
+                    <div class="mb-3">
+                        <span class="small text-primary fw-semibold">TAHAP 3</span>
+                        <h2 class="h6 fw-bold mb-1">Penempatan peserta</h2>
+                        <p class="small exam-muted mb-0">Atur sesi dan ruang peserta secara individual maupun massal. Bagian ini menggunakan lebar penuh halaman.</p>
+                    </div>
+                    <div class="small fw-semibold text-secondary mb-2">Ringkasan kapasitas ruang</div>
                     <div class="row g-2 mb-3">
                         @foreach ($selectedExam->examSittings as $sitting)
                             @foreach ($sitting->rooms as $room)
@@ -342,34 +382,7 @@
                     {{ $students->links() }}
                 </div>
 
-                <div class="satu-card p-3 p-lg-4" id="exam-credentials">
-                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
-                        <div class="d-flex gap-2">
-                            <button type="button" wire:click="printAllCards" class="btn btn-outline-secondary btn-sm">Muat / Cetak Semua Kartu</button>
-                            <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
-                        </div>
-                    </div>
-                    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Siswa</th><th>Username</th><th>Kartu / Password</th><th>Aksi</th></tr></thead>
-                            <tbody>
-                                @forelse ($selectedExam->examAssignments as $ea)
-                                    <tr wire:key="ea-row-{{ $ea->id }}">
-                                        <td class="small">{{ $ea->student->name }}</td>
-                                        <td class="small"><code>{{ $ea->username }}</code></td>
-                                        <td class="small">{{ $ea->printable_password ? 'Siap dicetak' : 'Perlu reset password untuk cetak ulang' }}</td>
-                                        <td>
-                                            <button type="button" wire:click="resetParticipantPassword({{ $ea->id }})" class="btn btn-outline-secondary btn-sm">Reset Password</button>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr><td colspan="4" class="text-secondary small">Belum ada kredensial diterbitkan.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+
                 </div>
             </div>
         </div>
