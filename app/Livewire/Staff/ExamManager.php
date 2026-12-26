@@ -56,6 +56,15 @@ class ExamManager extends Component
 
     public string $editSubjectEndsAt = '';
 
+    public ?int $editSubjectId = null;
+
+    public ?int $editTeacherId = null;
+
+    public int $editDurationMinutes = 60;
+
+    /** @var list<int> */
+    public array $editSelectedClassIds = [];
+
     public string $subjectStartsAt = '';
 
     public string $subjectEndsAt = '';
@@ -210,7 +219,7 @@ class ExamManager extends Component
             ],
         );
 
-        $examSubject->classes()->sync($this->selectedClassIds);
+        $examSubject->classes()->sync($this->editSelectedClassIds);
         $this->reset(['subjectId', 'teacherId', 'selectedClassIds']);
         session()->flash('exam_notice', 'Mapel ujian berhasil ditambahkan.');
     }
@@ -220,12 +229,12 @@ class ExamManager extends Component
         $this->authorizeAdmin();
         $examSubject = ExamSubject::query()->with('classes')->where('exam_id', $this->selectedExamId)->findOrFail($examSubjectId);
         $this->editingExamSubjectId = $examSubject->id;
-        $this->subjectId = $examSubject->subject_id;
-        $this->teacherId = $examSubject->teacher_id;
-        $this->durationMinutes = $examSubject->duration_minutes;
+        $this->editSubjectId = $examSubject->subject_id;
+        $this->editTeacherId = $examSubject->teacher_id;
+        $this->editDurationMinutes = $examSubject->duration_minutes;
         $this->editSubjectStartsAt = $examSubject->starts_at?->format('Y-m-d\\TH:i') ?? '';
         $this->editSubjectEndsAt = $examSubject->ends_at?->format('Y-m-d\\TH:i') ?? '';
-        $this->selectedClassIds = $examSubject->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->editSelectedClassIds = $examSubject->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
         $this->resetValidation();
     }
 
@@ -234,24 +243,24 @@ class ExamManager extends Component
         $this->authorizeAdmin();
         $examSubject = ExamSubject::query()->where('exam_id', $this->selectedExamId)->findOrFail($this->editingExamSubjectId);
         $this->validate([
-            'subjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', Exam::query()->findOrFail($this->selectedExamId)->school_id)],
-            'teacherId' => ['nullable', 'exists:users,id'],
-            'durationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
+            'editSubjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', Exam::query()->findOrFail($this->selectedExamId)->school_id)],
+            'editTeacherId' => ['nullable', 'exists:users,id'],
+            'editDurationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
             'editSubjectStartsAt' => ['nullable', 'date'],
             'editSubjectEndsAt' => ['nullable', 'date', 'after_or_equal:editSubjectStartsAt'],
-            'selectedClassIds' => ['array'],
-            'selectedClassIds.*' => ['integer', 'exists:classes,id'],
+            'editSelectedClassIds' => ['array'],
+            'editSelectedClassIds.*' => ['integer', 'exists:classes,id'],
         ]);
-        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->subjectId)->where('id', '!=', $examSubject->id)->exists();
+        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->editSubjectId)->where('id', '!=', $examSubject->id)->exists();
         if ($duplicate) {
             $this->addError('subjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
             return;
         }
 
         $examSubject->update([
-            'subject_id' => $this->subjectId,
-            'teacher_id' => $this->teacherId,
-            'duration_minutes' => $this->durationMinutes,
+            'subject_id' => $this->editSubjectId,
+            'teacher_id' => $this->editTeacherId,
+            'duration_minutes' => $this->editDurationMinutes,
             'starts_at' => $this->editSubjectStartsAt !== '' ? $this->editSubjectStartsAt : null,
             'ends_at' => $this->editSubjectEndsAt !== '' ? $this->editSubjectEndsAt : null,
         ]);
