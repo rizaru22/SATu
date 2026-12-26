@@ -34,8 +34,30 @@
             </div>
         </form>
 
-        <div class="small text-secondary mt-3">
-            Header wajib: <code>{{ implode(',', $expectedHeaders) }}</code>
+        <div class="mt-3 p-3 rounded bg-light">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <div class="small text-secondary">
+                    <div class="fw-semibold text-dark mb-1">Format berkas {{ $entityTypes->firstWhere('value', $entityType)?->label() }}</div>
+                    Header wajib: <code>{{ implode(',', $expectedHeaders) }}</code>
+                    <div class="mt-1">Gunakan template sesuai jenis entitas. Jangan mengubah nama atau urutan kolom.</div>
+                </div>
+                <button type="button" wire:click="downloadTemplate" class="btn btn-outline-primary btn-sm flex-shrink-0">
+                    Unduh Template CSV
+                </button>
+            </div>
+        </div>
+        <div class="small text-secondary mt-2">
+            <strong>Petunjuk:</strong>
+            @if ($entityType === 'students')
+                Isi minimal salah satu NISN atau Nomor Induk. <code>class_code</code> harus sama dengan kode kelas yang sudah terdaftar.
+            @elseif ($entityType === 'staff')
+                Gunakan <code>role_code</code>: <code>admin</code>, <code>teacher</code>, atau <code>proctor</code>. Email harus valid.
+            @elseif ($entityType === 'classes')
+                <code>grade_level</code> boleh dikosongkan.
+            @else
+                Isi kode dan nama mata pelajaran.
+            @endif
+            Kolom <code>status</code> dapat diisi <code>active</code> atau <code>inactive</code>; jika kosong akan dianggap <code>active</code>.
         </div>
     </div>
 
