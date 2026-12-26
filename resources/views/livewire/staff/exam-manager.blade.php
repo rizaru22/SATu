@@ -264,20 +264,103 @@
                 </div>
 
                 <div class="satu-card p-3 p-lg-4">
-                    <h2 class="h6 fw-bold mb-3">Mapel Terjadwal</h2>
-                    <ul class="list-group list-group-flush small">
-                        @forelse ($selectedExam->examSubjects as $es)
-                            <li class="list-group-item px-0 d-flex justify-content-between" wire:key="es-item-{{ $es->id }}">
-                                <div>
-                                    <strong>{{ $es->subject->name }}</strong> ({{ $es->duration_minutes }} mnt)
-                                    <div class="text-secondary">Guru: {{ $es->teacher?->name ?? '-' }}</div>
-                                </div>
-                                <span class="badge bg-info-subtle text-primary align-self-start">{{ $es->status->label() }}</span>
-                            </li>
-                        @empty
-                            <li class="list-group-item px-0 text-secondary">Belum ada mapel pada ujian ini.</li>
-                        @endforelse
-                    </ul>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h6 fw-bold mb-1">Mapel Terjadwal</h2>
+                            <div class="small text-secondary">{{ $scheduledSubjectCounts['total'] }} mapel ditemukan · {{ $scheduledSubjectCounts['active'] }} berlangsung</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <input type="search" class="form-control form-control-sm" wire:model.live.debounce.350ms="scheduledSubjectSearch" placeholder="Cari nama atau kode mata pelajaran...">
+                        </div>
+                        <div class="col-6 col-xl-4">
+                            <select class="form-select form-select-sm" wire:model.live="scheduledSubjectClassFilter">
+                                <option value="">Semua kelas</option>
+                                @foreach ($classes as $class)
+                                    <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 col-xl-4">
+                            <select class="form-select form-select-sm" wire:model.live="scheduledSubjectTeacherFilter">
+                                <option value="">Semua guru</option>
+                                @foreach ($teachers as $teacher)
+                                    <option value="{{ $teacher->id }}">{{ $teacher->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-6 col-xl-4">
+                            <select class="form-select form-select-sm" wire:model.live="scheduledSubjectStatusFilter">
+                                <option value="">Semua status</option>
+                                <option value="draft">Draf</option>
+                                <option value="published">Terjadwal</option>
+                                <option value="active">Berlangsung</option>
+                                <option value="closed">Ditutup</option>
+                                <option value="archived">Arsip</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-2">
+                            <thead>
+                                <tr>
+                                    <th style="width:44px">No.</th>
+                                    <th>Mata Pelajaran</th>
+                                    <th>Kode</th>
+                                    <th>Kelas</th>
+                                    <th>Guru</th>
+                                    <th>Durasi</th>
+                                    <th>Jadwal</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse ($scheduledSubjects as $index => $es)
+                                    <tr wire:key="scheduled-subject-{{ $es->id }}">
+                                        <td class="small text-secondary">{{ $scheduledSubjects->firstItem() + $index }}</td>
+                                        <td class="small fw-semibold">{{ $es->subject->name }}</td>
+                                        <td class="small"><code>{{ $es->subject->code }}</code></td>
+                                        <td class="small">{{ $es->classes->pluck('name')->join(', ') ?: '-' }}</td>
+                                        <td class="small">{{ $es->teacher?->name ?? '-' }}</td>
+                                        <td class="small text-nowrap">{{ $es->duration_minutes }} menit</td>
+                                        <td class="small text-nowrap">
+                                            @if ($es->starts_at || $es->ends_at)
+                                                {{ $es->starts_at?->format('d/m/Y H:i') ?? '—' }}<br>
+                                                <span class="text-secondary">s.d. {{ $es->ends_at?->format('d/m/Y H:i') ?? '—' }}</span>
+                                            @else
+                                                <span class="text-secondary">Belum ditentukan</span>
+                                            @endif
+                                        </td>
+                                        <td><span class="badge {{ $es->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $es->status->label() }}</span></td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="8" class="text-center text-secondary small py-4">Tidak ada mapel yang sesuai dengan filter.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small text-secondary">
+                            @if ($scheduledSubjects->total() > 0)
+                                Menampilkan {{ $scheduledSubjects->firstItem() }}–{{ $scheduledSubjects->lastItem() }} dari {{ $scheduledSubjects->total() }} mapel
+                            @else
+                                Belum ada data mapel.
+                            @endif
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label class="small text-secondary" for="scheduled-subject-per-page">Baris</label>
+                            <select id="scheduled-subject-per-page" class="form-select form-select-sm" style="width:76px" wire:model.live="scheduledSubjectPerPage">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-2">{{ $scheduledSubjects->links() }}</div>
                 </div>
             </div>
 
