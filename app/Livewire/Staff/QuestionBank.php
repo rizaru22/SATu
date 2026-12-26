@@ -113,6 +113,14 @@ class QuestionBank extends Component
             ]));
 
             $options = array_map(fn (array $option): array => [...$option, 'label' => $sanitizer->clean($option['label'])], $options);
+            foreach (['A', 'B'] as $requiredKey) {
+                $requiredOption = collect($options)->firstWhere('key', $requiredKey);
+                if ($requiredOption === null || trim(strip_tags($requiredOption['label'])) === '') {
+                    $this->addError('option'.$requiredKey, "Opsi {$requiredKey} wajib diisi.");
+                    return;
+                }
+            }
+
             $availableKeys = array_column($options, 'key');
             if ($questionType === QuestionType::MultipleChoice) {
                 if (! in_array($this->correctSingle, $availableKeys, true)) {
