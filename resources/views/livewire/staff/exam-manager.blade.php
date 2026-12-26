@@ -352,6 +352,15 @@
                                                     <div class="fw-semibold small mb-2">Ubah pengaturan: {{ $es->subject->name }}</div>
                                                     <div class="row g-2 mb-2">
                                                         <div class="col-12 col-md-4">
+                                                            <label class="form-label small">Mata pelajaran</label>
+                                                            <select class="form-select form-select-sm @error('subjectId') is-invalid @enderror" wire:model="subjectId">
+                                                                @foreach ($subjects as $subject)
+                                                                    <option value="{{ $subject->id }}">{{ $subject->code }} — {{ $subject->name }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                            @error('subjectId')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                        </div>
+                                                        <div class="col-12 col-md-4">
                                                             <label class="form-label small">Guru pengampu</label>
                                                             <select class="form-select form-select-sm" wire:model="teacherId">
                                                                 <option value="">-- Belum ditentukan --</option>
