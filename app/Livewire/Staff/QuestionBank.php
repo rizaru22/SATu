@@ -83,6 +83,12 @@ class QuestionBank extends Component
         ]);
 
         $examSubject = $this->accessibleExamSubjectsQuery()->findOrFail($this->selectedExamSubjectId);
+        $cleanPrompt = $sanitizer->clean($this->prompt);
+        if (trim(strip_tags($cleanPrompt)) === '') {
+            $this->addError('prompt', 'Pertanyaan wajib diisi.');
+            return;
+        }
+
         $questionType = QuestionType::from($this->type);
 
         $options = null;
@@ -106,6 +112,7 @@ class QuestionBank extends Component
                 trim($this->optionE) !== '' ? ['key' => 'E', 'label' => trim($this->optionE)] : null,
             ]));
 
+            $options = array_map(fn (array $option): array => [...$option, 'label' => $sanitizer->clean($option['label'])], $options);
             $availableKeys = array_column($options, 'key');
             if ($questionType === QuestionType::MultipleChoice) {
                 if (! in_array($this->correctSingle, $availableKeys, true)) {
@@ -140,8 +147,8 @@ class QuestionBank extends Component
         Question::query()->create([
             'exam_subject_id' => $examSubject->id,
             'type' => $questionType->value,
-            'prompt' => $sanitizer->clean($this->prompt),
-            'options' => $options !== null ? array_map(fn (array $option): array => [...$option, 'label' => $sanitizer->clean($option['label'])], $options) : null,
+            'prompt' => $cleanPrompt,
+            'options' => $options,
             'answer_key' => $answerKey,
             'accepted_answers' => $acceptedAnswers,
             'score_weight' => number_format((float) $this->scoreWeight, 2, '.', ''),
@@ -151,6 +158,7 @@ class QuestionBank extends Component
 
         $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'optionE', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
         $this->correctSingle = 'A';
+        $this->dispatch('question-editor-reset');
         session()->flash('question_notice', 'Soal berhasil ditambahkan ke bank soal.');
     }
 
