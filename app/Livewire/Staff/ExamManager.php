@@ -106,6 +106,17 @@ class ExamManager extends Component
 
     public string $placementClassFilter = '';
 
+    // Scheduled subject table filters
+    public string $scheduledSubjectSearch = '';
+
+    public string $scheduledSubjectClassFilter = '';
+
+    public string $scheduledSubjectTeacherFilter = '';
+
+    public string $scheduledSubjectStatusFilter = '';
+
+    public int $scheduledSubjectPerPage = 10;
+
     /** @var list<array<string, mixed>> */
     public array $printableCards = [];
 
@@ -360,6 +371,32 @@ class ExamManager extends Component
         $this->resetValidation();
     }
 
+
+    public function updatedScheduledSubjectSearch(): void
+    {
+        $this->resetPage('scheduledSubjectsPage');
+    }
+
+    public function updatedScheduledSubjectClassFilter(): void
+    {
+        $this->resetPage('scheduledSubjectsPage');
+    }
+
+    public function updatedScheduledSubjectTeacherFilter(): void
+    {
+        $this->resetPage('scheduledSubjectsPage');
+    }
+
+    public function updatedScheduledSubjectStatusFilter(): void
+    {
+        $this->resetPage('scheduledSubjectsPage');
+    }
+
+    public function updatedScheduledSubjectPerPage(): void
+    {
+        $this->resetPage('scheduledSubjectsPage');
+    }
+
     public function updatedPlacementSittingIds(mixed $value, int|string $studentId): void
     {
         unset($this->placementRoomIds[$studentId]);
@@ -494,6 +531,27 @@ class ExamManager extends Component
             ->paginate(25, ['*'], 'placementPage')
             : collect();
 
+        $scheduledSubjectQuery = $selectedExam
+            ? ExamSubject::query()
+                ->with(['subject', 'teacher', 'classes'])
+                ->where('exam_id', $selectedExam->id)
+                ->when($this->scheduledSubjectSearch !== '', fn ($q) => $q->whereHas('subject', fn ($subject) => $subject
+                    ->where('name', 'like', '%'.$this->scheduledSubjectSearch.'%')
+                    ->orWhere('code', 'like', '%'.$this->scheduledSubjectSearch.'%')))
+                ->when($this->scheduledSubjectClassFilter !== '', fn ($q) => $q->whereHas('classes', fn ($class) => $class->where('school_classes.id', $this->scheduledSubjectClassFilter)))
+                ->when($this->scheduledSubjectTeacherFilter !== '', fn ($q) => $q->where('teacher_id', $this->scheduledSubjectTeacherFilter))
+                ->when($this->scheduledSubjectStatusFilter !== '', fn ($q) => $q->where('status', $this->scheduledSubjectStatusFilter))
+            : ExamSubject::query()->whereRaw('1 = 0');
+
+        $scheduledSubjectCounts = [
+            'total' => (clone $scheduledSubjectQuery)->count(),
+            'active' => (clone $scheduledSubjectQuery)->where('status', ExamStatus::Active->value)->count(),
+        ];
+
+        $scheduledSubjects = $scheduledSubjectQuery
+            ->orderBy('id')
+            ->paginate($this->scheduledSubjectPerPage, ['*'], 'scheduledSubjectsPage');
+
         $currentPlacements = $selectedExam
             ? RoomStudentAssignment::query()
                 ->with(['room.sitting'])
@@ -522,6 +580,8 @@ class ExamManager extends Component
             'schools' => School::query()->orderBy('name')->get(),
             'exams' => $exams,
             'selectedExam' => $selectedExam,
+            'scheduledSubjects' => $scheduledSubjects,
+            'scheduledSubjectCounts' => $scheduledSubjectCounts,
             'subjects' => $schoolId ? Subject::query()->where('school_id', $schoolId)->orderBy('name')->get() : collect(),
             'classes' => $schoolId ? SchoolClass::query()->where('school_id', $schoolId)->orderBy('code')->get() : collect(),
             'students' => $students,
