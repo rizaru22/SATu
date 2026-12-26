@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Services;
+namespace App\Services;
 
 use DOMDocument;
 use DOMElement;
@@ -93,7 +93,7 @@ class RichTextSanitizer
                 if ($name === 'style') {
                     $safeStyles = [];
                     foreach (explode(';', $attribute->value) as $declaration) {
-                        if (preg_match('/^\\s*text-align\\s*:\\s*(left|right|center|justify)\\s*$/i', $declaration, $matches)) {
+                        if (preg_match('/^\s*text-align\s*:\s*(left|right|center|justify)\s*$/i', $declaration, $matches)) {
                             $safeStyles[] = 'text-align: '.strtolower($matches[1]);
                         }
                     }
