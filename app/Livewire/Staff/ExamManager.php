@@ -234,6 +234,7 @@ class ExamManager extends Component
         $this->authorizeAdmin();
         $examSubject = ExamSubject::query()->where('exam_id', $this->selectedExamId)->findOrFail($this->editingExamSubjectId);
         $this->validate([
+            'subjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', Exam::query()->findOrFail($this->selectedExamId)->school_id)],
             'teacherId' => ['nullable', 'exists:users,id'],
             'durationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
             'editSubjectStartsAt' => ['nullable', 'date'],
@@ -241,7 +242,14 @@ class ExamManager extends Component
             'selectedClassIds' => ['array'],
             'selectedClassIds.*' => ['integer', 'exists:classes,id'],
         ]);
+        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->subjectId)->whereKeyNot($examSubject->id)->exists();
+        if ($duplicate) {
+            $this->addError('subjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
+            return;
+        }
+
         $examSubject->update([
+            'subject_id' => $this->subjectId,
             'teacher_id' => $this->teacherId,
             'duration_minutes' => $this->durationMinutes,
             'starts_at' => $this->editSubjectStartsAt !== '' ? $this->editSubjectStartsAt : null,
