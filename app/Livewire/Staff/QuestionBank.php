@@ -9,9 +9,6 @@ use App\Models\Question;
 use App\Models\User;
 use App\Services\QuestionDuplicationService;
 use App\Services\RichTextSanitizer;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Livewire\WithFileUploads;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -19,8 +16,6 @@ use Livewire\Component;
 
 class QuestionBank extends Component
 {
-    use WithFileUploads;
-
     public ?int $selectedExamSubjectId = null;
 
     public ?int $sourceExamSubjectId = null;
@@ -39,8 +34,6 @@ class QuestionBank extends Component
 
     public string $optionE = '';
 
-    public ?UploadedFile $editorImage = null;
-
     public string $correctSingle = 'A';
 
     /** @var list<string> */
@@ -56,19 +49,6 @@ class QuestionBank extends Component
     {
         $this->authorizeTeacher();
         $this->selectedExamSubjectId = $this->accessibleExamSubjectsQuery()->value('id');
-    }
-
-    public function uploadEditorImage(): void
-    {
-        $this->authorizeTeacher();
-        $this->validate([
-            'editorImage' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
-        ]);
-
-        $path = $this->editorImage->store('questions', 'public');
-        $url = Storage::disk('public')->url($path);
-        $this->reset('editorImage');
-        $this->dispatch('question-image-uploaded', url: $url);
     }
 
     public function addQuestion(RichTextSanitizer $sanitizer): void
