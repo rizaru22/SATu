@@ -31,7 +31,8 @@ class CredentialIssuanceService
                 ->with('schoolClass')
                 ->where('school_id', $exam->school_id)
                 ->where('status', RecordStatus::Active->value)
-                ->whereDoesntHave('examAssignments', fn ($q) => $q->where('exam_id', $exam->id));
+                ->whereDoesntHave('examAssignments', fn ($q) => $q->where('exam_id', $exam->id))
+                ->whereHas('roomAssignments', fn ($q) => $q->whereNull('ends_at')->whereHas('room.sitting', fn ($s) => $s->where('exam_id', $exam->id)));
 
             if ($studentIds !== null && $studentIds !== []) {
                 $query->whereIn('id', $studentIds);
@@ -50,6 +51,7 @@ class CredentialIssuanceService
                     'student_id' => $student->id,
                     'username' => $username,
                     'password' => $plainPassword,
+                    'printable_password' => Crypt::encryptString($plainPassword),
                     'status' => RecordStatus::Active->value,
                     'issued_at' => now(),
                     'issued_by' => $actor->id,
@@ -90,6 +92,24 @@ class CredentialIssuanceService
         });
     }
 
+    /** Return persistent printable cards for all issued participants in an exam. */
+    public function cardsForExam(Exam $exam): array
+    {
+        return ExamAssignment::query()->with(['student.schoolClass', 'exam'])
+            ->where('exam_id', $exam->id)->orderBy('id')->get()
+            ->map(fn (ExamAssignment $assignment): array => [
+                'assignment_id' => $assignment->id,
+                'student_name' => $assignment->student->name,
+                'nisn' => $assignment->student->nisn,
+                'student_number' => $assignment->student->student_number,
+                'class_name' => $assignment->student->schoolClass->name ?? '-',
+                'exam_code' => $assignment->exam->code,
+                'exam_title' => $assignment->exam->title,
+                'username' => $assignment->username,
+                'password' => $assignment->printable_password ? Crypt::decryptString($assignment->printable_password) : null,
+            ])->all();
+    }
+
     /**
      * Reset a participant's password, invalidating the previous password.
      *
@@ -102,6 +122,7 @@ class CredentialIssuanceService
         DB::transaction(function () use ($assignment, $actor, $plainPassword, $reason): void {
             $assignment->update([
                 'password' => $plainPassword,
+                'printable_password' => Crypt::encryptString($plainPassword),
                 'password_changed_at' => now(),
                 'issued_by' => $actor->id,
             ]);
