@@ -7,6 +7,22 @@
         .exam-page .exam-step:hover { border-color:#9bbbd5; background:#f7fbff; }
         .exam-page .exam-step-number { display:grid; place-items:center; width:28px; height:28px; flex:0 0 28px; border-radius:50%; background:#eaf2f8; color:#12456d; font-weight:700; font-size:.8rem; }
         .exam-page .form-label { color:#334155; }
+.exam-page .participant-card { border:1.5px solid #334155; border-radius:7px; background:#fff; color:#172033; padding:16px 18px; min-height:220px; font-size:12px; break-inside:avoid; }
+        .exam-page .participant-card__header { text-align:center; line-height:1.35; }
+        .exam-page .participant-card__title { font-size:15px; font-weight:800; letter-spacing:.06em; }
+        .exam-page .participant-card__exam { margin-top:3px; font-weight:700; font-size:13px; }
+        .exam-page .participant-card__school { font-size:12px; font-weight:600; }
+        .exam-page .participant-card__divider { border-top:1px solid #64748b; margin:10px 0 12px; }
+        .exam-page .participant-card__body { display:grid; gap:7px; }
+        .exam-page .participant-card__row { display:grid; grid-template-columns:132px 10px minmax(0,1fr); gap:4px; align-items:start; }
+        .exam-page .participant-card__row strong { font-weight:650; overflow-wrap:anywhere; }
+        .exam-page .participant-card code { color:#172033; font-size:11px; }
+        @media print {
+            .exam-page .participant-card-grid { display:grid !important; grid-template-columns:1fr 1fr; gap:10px !important; }
+            .exam-page .participant-card-grid > div { width:100% !important; max-width:none !important; }
+            .exam-page .participant-card { min-height:0; padding:12px 14px; border:1px solid #222; }
+            .exam-page .participant-card__row { grid-template-columns:120px 8px minmax(0,1fr); }
+        }
         .exam-page .table thead th { color:#526579; font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; font-weight:700; white-space:nowrap; }
         .exam-page .exam-details summary { cursor:pointer; list-style:none; }
         .exam-page .exam-details summary::-webkit-details-marker { display:none; }
@@ -448,18 +464,25 @@
                     <h2 class="h5 fw-bold mb-0">Kartu Peserta</h2>
                     <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Kartu</button>
                 </div>
-                <div class="row g-3">
+                <div class="row g-3 participant-card-grid">
                     @foreach ($printableCards as $card)
                         <div class="col-12 col-md-6" wire:key="card-{{ $card['assignment_id'] }}">
-                            <div class="satu-print-card p-3">
-                                <div class="fw-bold text-primary mb-1">{{ $card['exam_title'] }} ({{ $card['exam_code'] }})</div>
-                                <div class="small">Nama: <strong>{{ $card['student_name'] }}</strong> ({{ $card['class_name'] }})</div>
-                                <div class="small">NISN / No. Induk: {{ $card['nisn'] ?? '-' }} / {{ $card['student_number'] ?? '-' }}</div>
-                                <hr class="my-2">
-                                <div class="small">Username: <code>{{ $card['username'] }}</code></div>
-                                <div class="small">Password: <code>{{ $card['password'] ?? 'Password belum tersedia — gunakan Reset Password' }}</code></div>
-                                <div class="small text-secondary mt-1">Masuk melalui: {{ route('exam.login') }}</div>
-                            </div>
+                            <article class="participant-card">
+                                <header class="participant-card__header">
+                                    <div class="participant-card__title">KARTU PESERTA</div>
+                                    <div class="participant-card__exam">{{ $card['exam_title'] }}</div>
+                                    <div class="participant-card__school">{{ $card['school_name'] }}</div>
+                                </header>
+                                <div class="participant-card__divider"></div>
+                                <div class="participant-card__body">
+                                    <div class="participant-card__row"><span>Nama</span><span>:</span><strong>{{ $card['student_name'] }} ({{ $card['class_name'] }})</strong></div>
+                                    <div class="participant-card__row"><span>NISN / No. Induk</span><span>:</span><strong>{{ $card['nisn'] ?? '-' }} / {{ $card['student_number'] ?? '-' }}</strong></div>
+                                    <div class="participant-card__row"><span>Username</span><span>:</span><strong><code>{{ $card['username'] }}</code></strong></div>
+                                    <div class="participant-card__row"><span>Password</span><span>:</span><strong><code>{{ $card['password'] ?? 'Belum tersedia — reset password' }}</code></strong></div>
+                                    <div class="participant-card__row"><span>Sesi</span><span>:</span><strong>{{ $card['sitting_name'] ?? '-' }}</strong></div>
+                                    <div class="participant-card__row"><span>Ruang</span><span>:</span><strong>{{ $card['room_name'] ?? '-' }}</strong></div>
+                                </div>
+                            </article>
                         </div>
                     @endforeach
                 </div>
