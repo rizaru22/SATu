@@ -7,6 +7,7 @@ use App\Livewire\Exam\SubjectList;
 use App\Livewire\Staff\Dashboard as StaffDashboard;
 use App\Livewire\Staff\ExamManager;
 use App\Livewire\Staff\GradingManager;
+use App\Livewire\Staff\ImportManager;
 use App\Livewire\Staff\IncidentManager;
 use App\Livewire\Staff\Login as StaffLogin;
 use App\Livewire\Staff\MasterManager;
@@ -48,6 +49,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::middleware('role:admin')->group(function (): void {
             Route::get('/master', MasterManager::class)->name('master');
             Route::get('/users', UserManager::class)->name('users');
+            // Legacy endpoint retained for existing staff-import workflows; no sidebar menu entry.
+            Route::get('/impor', ImportManager::class)->name('import');
             Route::get('/ujian', ExamManager::class)->name('exams');
             Route::get('/insiden', IncidentManager::class)->name('incidents');
         });
