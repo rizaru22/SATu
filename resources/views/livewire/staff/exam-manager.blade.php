@@ -30,6 +30,48 @@
         .exam-page .exam-details summary .summary-icon { transition:transform .2s; }
         .exam-page .exam-details[open] summary .summary-icon { transform:rotate(180deg); }
         @media (max-width: 767.98px) { .exam-page .exam-step { padding:.65rem; font-size:.85rem; } }
+
+        @media print {
+            @page { margin: 10mm; }
+            html, body { background: #fff !important; }
+            body * { visibility: hidden !important; }
+            #participant-cards-print,
+            #participant-cards-print * { visibility: visible !important; }
+            #participant-cards-print {
+                display: block !important;
+                position: absolute !important;
+                inset: 0 auto auto 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                box-shadow: none !important;
+                background: #fff !important;
+            }
+            #participant-cards-print .participant-card-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 8mm !important;
+                margin: 0 !important;
+            }
+            #participant-cards-print .participant-card-grid > div {
+                width: 100% !important;
+                max-width: none !important;
+                padding: 0 !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            #participant-cards-print .participant-card {
+                min-height: 0 !important;
+                height: auto !important;
+                padding: 4mm !important;
+                border: 1px solid #222 !important;
+                box-shadow: none !important;
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+        }
+
     </style>
     <div class="exam-page">
         <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-end gap-3 mb-4 no-print">
@@ -429,7 +471,9 @@
                 </div>
             </div>
         </div>
- <div class="row satu-card p-3 p-lg-4 mb-4" id="exam-credentials">
+ <div class="row g-4 mb-4 no-print" id="exam-credentials">
+            <div class="col-12">
+                <div class="satu-card p-3 p-lg-4">
                     <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
@@ -458,6 +502,8 @@
                         </table>
                     </div>
                 </div>
+            </div>
+        </div>
         @if ($printableCards !== [])
             <div class="row satu-card p-3 p-lg-4 mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
