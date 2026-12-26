@@ -40,6 +40,11 @@ class ConfirmIdentity extends Component
             abort(403, 'Sesi peserta tidak ditemukan.');
         }
 
+        if (! $participantAuth->hasSelectedExam()) {
+            $this->redirectRoute('exam.select');
+            abort(403, 'Peserta harus memilih ujian terlebih dahulu.');
+        }
+
         return $assignment;
     }
 }
