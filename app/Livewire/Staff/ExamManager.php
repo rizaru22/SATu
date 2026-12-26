@@ -9,6 +9,7 @@ use App\Models\CredentialIssuanceBatch;
 use App\Models\Exam;
 use App\Models\ExamAssignment;
 use App\Models\ExamRoom;
+use App\Models\RoomStudentAssignment;
 use App\Models\ExamSitting;
 use App\Models\ExamSubject;
 use App\Models\School;
@@ -22,9 +23,11 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class ExamManager extends Component
 {
+    use WithPagination;
     public ?int $selectedSchoolId = null;
 
     public ?int $selectedExamId = null;
@@ -77,6 +80,19 @@ class ExamManager extends Component
     public ?int $placeStudentId = null;
 
     public ?int $placeRoomId = null;
+
+    /** @var array<int, int|string|null> */
+    public array $placementRoomIds = [];
+
+    /** @var array<int, int|string|null> */
+    public array $placementSittingIds = [];
+
+    /** @var list<int> */
+    public array $selectedStudentIds = [];
+
+    public string $studentSearch = '';
+
+    public string $placementClassFilter = '';
 
     /** @var list<array<string, mixed>> */
     public array $printableCards = [];
@@ -234,6 +250,22 @@ class ExamManager extends Component
         session()->flash('exam_notice', 'Ruang ujian berhasil ditambahkan.');
     }
 
+
+    public function updatedPlacementSittingIds(mixed $value, int|string $studentId): void
+    {
+        unset($this->placementRoomIds[$studentId]);
+    }
+
+    public function updatedStudentSearch(): void
+    {
+        $this->resetPage('placementPage');
+    }
+
+    public function updatedPlacementClassFilter(): void
+    {
+        $this->resetPage('placementPage');
+    }
+
     public function assignStudentRoom(RoomPlacementService $placementService): void
     {
         $this->authorizeAdmin();
@@ -273,6 +305,42 @@ class ExamManager extends Component
         );
     }
 
+    public function printAllCards(CredentialIssuanceService $credentialService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $this->printableCards = $credentialService->cardsForExam(Exam::query()->findOrFail($this->selectedExamId));
+        session()->flash('exam_notice', count($this->printableCards).' kartu peserta dimuat untuk dicetak.');
+    }
+
+    public function saveStudentPlacement(int $studentId, RoomPlacementService $placementService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $roomId = $this->placementRoomIds[$studentId] ?? null;
+        $sittingId = $this->placementSittingIds[$studentId] ?? null;
+        validator(['sitting_id' => $sittingId, 'room_id' => $roomId], ['sitting_id' => ['required', 'integer', 'exists:exam_sittings,id'], 'room_id' => ['required', 'integer', 'exists:exam_rooms,id']])->validate();
+        $exam = Exam::query()->findOrFail($this->selectedExamId);
+        $student = Student::query()->where('school_id', $exam->school_id)->findOrFail($studentId);
+        $room = ExamRoom::query()->where('exam_sitting_id', $sittingId)->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($roomId);
+        $placementService->assignOrMoveStudent($student, $room, auth()->user(), 'Penempatan melalui tabel peserta');
+        session()->flash('exam_notice', 'Penempatan peserta berhasil disimpan.');
+    }
+
+    public function saveBulkPlacements(RoomPlacementService $placementService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $this->validate(['selectedStudentIds' => ['required', 'array', 'min:1'], 'selectedStudentIds.*' => ['integer', 'exists:students,id'], 'placeRoomId' => ['required', 'integer', 'exists:exam_rooms,id']]);
+        $exam = Exam::query()->findOrFail($this->selectedExamId);
+        $room = ExamRoom::query()->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($this->placeRoomId);
+        $students = Student::query()->where('school_id', $exam->school_id)->whereIn('id', $this->selectedStudentIds)->get();
+        abort_if($students->count() !== count($this->selectedStudentIds), 422);
+        $placementService->assignManyToRoom($students, $room, auth()->user(), 'Penempatan massal melalui tabel peserta');
+        $this->reset(['selectedStudentIds', 'placeRoomId']);
+        session()->flash('exam_notice', $students->count().' peserta berhasil ditempatkan.');
+    }
+
     public function resetParticipantPassword(int $assignmentId, CredentialIssuanceService $credentialService): void
     {
         $this->authorizeAdmin();
@@ -297,6 +365,7 @@ class ExamManager extends Component
                 'examSubjects.teacher',
                 'examSubjects.classes',
                 'examSittings.rooms.proctor',
+                'examSittings.rooms.studentAssignments',
                 'examAssignments.student.schoolClass',
             ])->find($this->selectedExamId)
             : null;
@@ -309,7 +378,9 @@ class ExamManager extends Component
             'selectedExam' => $selectedExam,
             'subjects' => $schoolId ? Subject::query()->where('school_id', $schoolId)->orderBy('name')->get() : collect(),
             'classes' => $schoolId ? SchoolClass::query()->where('school_id', $schoolId)->orderBy('code')->get() : collect(),
-            'students' => $schoolId ? Student::query()->with(['schoolClass', 'activeRoomAssignment.room'])->where('school_id', $schoolId)->where('status', RecordStatus::Active->value)->orderBy('name')->get() : collect(),
+            'students' => $schoolId ? Student::query()->with('schoolClass')->where('school_id', $schoolId)->where('status', RecordStatus::Active->value)->when($this->studentSearch !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('name', 'like', '%'.$this->studentSearch.'%')->orWhere('nisn', 'like', '%'.$this->studentSearch.'%')->orWhere('student_number', 'like', '%'.$this->studentSearch.'%')))->when($this->placementClassFilter !== '', fn ($q) => $q->where('class_id', $this->placementClassFilter))->orderBy('name')->paginate(25, ['*'], 'placementPage') : collect(),
+            'currentPlacements' => $selectedExam ? RoomStudentAssignment::query()->with(['room.sitting'])->whereNull('ends_at')->whereHas('room.sitting', fn ($q) => $q->where('exam_id', $selectedExam->id))->get()->keyBy('student_id') : collect(),
+            'roomSummaries' => $selectedExam ? $selectedExam->examSittings()->with('rooms.studentAssignments')->get() : collect(),
             'teachers' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Teacher->value, RoleName::Admin->value]))->orderBy('name')->get(),
             'proctors' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Proctor->value, RoleName::Admin->value]))->orderBy('name')->get(),
             'batches' => $selectedExam ? CredentialIssuanceBatch::query()->with('creator')->where('exam_id', $selectedExam->id)->latest()->get() : collect(),

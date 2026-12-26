@@ -34,13 +34,14 @@ use Illuminate\Support\Carbon;
     'student_id',
     'username',
     'password',
+    'printable_password',
     'status',
     'issued_at',
     'issued_by',
     'password_changed_at',
     'identity_confirmed_at',
 ])]
-#[Hidden(['password'])]
+#[Hidden(['password', 'printable_password'])]
 class ExamAssignment extends Model
 {
     /** @use HasFactory<ExamAssignmentFactory> */
