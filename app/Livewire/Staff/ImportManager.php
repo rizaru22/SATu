@@ -37,6 +37,28 @@ class ImportManager extends Component
         $this->schoolId = auth()->user()->school_id ?? School::query()->value('id');
     }
 
+    public function downloadTemplate()
+    {
+        $this->authorizeAdmin();
+
+        $type = ImportEntityType::tryFrom($this->entityType);
+
+        abort_if($type === null, 404);
+
+        $headers = $type->expectedHeaders();
+        $fileName = 'template-satu-'.$type->value.'.csv';
+
+        return response()->streamDownload(function () use ($headers): void {
+            $output = fopen('php://output', 'w');
+
+            // UTF-8 BOM helps spreadsheet applications detect the encoding.
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, $headers);
+
+            fclose($output);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function preview(CsvImportService $importService): void
     {
         $this->authorizeAdmin();
