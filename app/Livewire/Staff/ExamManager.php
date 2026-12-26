@@ -26,6 +26,7 @@ use Livewire\Component;
 
 class ExamManager extends Component
 {
+    use WithPagination;
     public ?int $selectedSchoolId = null;
 
     public ?int $selectedExamId = null;
@@ -246,6 +247,22 @@ class ExamManager extends Component
 
         $this->reset(['roomCode', 'roomName']);
         session()->flash('exam_notice', 'Ruang ujian berhasil ditambahkan.');
+    }
+
+
+    public function updatedPlacementSittingIds(mixed $value, int|string $studentId): void
+    {
+        unset($this->placementRoomIds[$studentId]);
+    }
+
+    public function updatedStudentSearch(): void
+    {
+        $this->resetPage('placementPage');
+    }
+
+    public function updatedPlacementClassFilter(): void
+    {
+        $this->resetPage('placementPage');
     }
 
     public function assignStudentRoom(RoomPlacementService $placementService): void
