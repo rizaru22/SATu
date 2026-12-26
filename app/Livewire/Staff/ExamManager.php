@@ -68,6 +68,18 @@ class ExamManager extends Component
 
     public ?int $selectedSittingId = null;
 
+    public ?int $editingSittingId = null;
+
+    public string $editSittingCode = '';
+
+    public string $editSittingName = '';
+
+    public ?int $editingRoomId = null;
+
+    public string $editRoomCode = '';
+
+    public string $editRoomName = '';
+
     public string $roomCode = '';
 
     public string $roomName = '';
@@ -250,6 +262,103 @@ class ExamManager extends Component
         session()->flash('exam_notice', 'Ruang ujian berhasil ditambahkan.');
     }
 
+
+
+    public function editSitting(int $sittingId): void
+    {
+        $this->authorizeAdmin();
+        $sitting = ExamSitting::query()
+            ->where('exam_id', $this->selectedExamId)
+            ->findOrFail($sittingId);
+
+        $this->editingSittingId = $sitting->id;
+        $this->editSittingCode = $sitting->code;
+        $this->editSittingName = $sitting->name;
+        $this->resetValidation();
+    }
+
+    public function updateSitting(): void
+    {
+        $this->authorizeAdmin();
+        $sitting = ExamSitting::query()
+            ->where('exam_id', $this->selectedExamId)
+            ->findOrFail($this->editingSittingId);
+
+        $this->editSittingCode = Str::upper(trim($this->editSittingCode));
+        $this->editSittingName = trim($this->editSittingName);
+
+        $this->validate([
+            'editSittingCode' => [
+                'required', 'string', 'max:50',
+                Rule::unique('exam_sittings', 'code')
+                    ->where('exam_id', $this->selectedExamId)
+                    ->ignore($sitting->id),
+            ],
+            'editSittingName' => ['required', 'string', 'max:255'],
+        ]);
+
+        $sitting->update([
+            'code' => $this->editSittingCode,
+            'name' => $this->editSittingName,
+        ]);
+
+        $this->cancelEditSitting();
+        session()->flash('exam_notice', 'Kode dan nama sesi berhasil diperbarui.');
+    }
+
+    public function cancelEditSitting(): void
+    {
+        $this->reset(['editingSittingId', 'editSittingCode', 'editSittingName']);
+        $this->resetValidation();
+    }
+
+    public function editRoom(int $roomId): void
+    {
+        $this->authorizeAdmin();
+        $room = ExamRoom::query()
+            ->whereHas('sitting', fn ($q) => $q->where('exam_id', $this->selectedExamId))
+            ->findOrFail($roomId);
+
+        $this->editingRoomId = $room->id;
+        $this->editRoomCode = $room->code;
+        $this->editRoomName = $room->name;
+        $this->resetValidation();
+    }
+
+    public function updateRoom(): void
+    {
+        $this->authorizeAdmin();
+        $room = ExamRoom::query()
+            ->whereHas('sitting', fn ($q) => $q->where('exam_id', $this->selectedExamId))
+            ->findOrFail($this->editingRoomId);
+
+        $this->editRoomCode = Str::upper(trim($this->editRoomCode));
+        $this->editRoomName = trim($this->editRoomName);
+
+        $this->validate([
+            'editRoomCode' => [
+                'required', 'string', 'max:50',
+                Rule::unique('exam_rooms', 'code')
+                    ->where('exam_sitting_id', $room->exam_sitting_id)
+                    ->ignore($room->id),
+            ],
+            'editRoomName' => ['required', 'string', 'max:255'],
+        ]);
+
+        $room->update([
+            'code' => $this->editRoomCode,
+            'name' => $this->editRoomName,
+        ]);
+
+        $this->cancelEditRoom();
+        session()->flash('exam_notice', 'Kode dan nama ruang berhasil diperbarui.');
+    }
+
+    public function cancelEditRoom(): void
+    {
+        $this->reset(['editingRoomId', 'editRoomCode', 'editRoomName']);
+        $this->resetValidation();
+    }
 
     public function updatedPlacementSittingIds(mixed $value, int|string $studentId): void
     {
