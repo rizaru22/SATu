@@ -79,7 +79,7 @@
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Kelas</h2>
+                    <h2 class="h6 fw-bold mb-3">{{ $editingClassId ? 'Ubah Data Kelas' : 'Tambah Kelas' }}</h2>
                     <form wire:submit="saveClass">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Kode Kelas</label>
@@ -95,7 +95,7 @@
                             <label class="form-label small fw-semibold">Tingkat</label>
                             <input type="text" class="form-control" wire:model="classGrade" placeholder="10">
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Simpan Kelas</button>
+                        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary flex-grow-1">{{ $editingClassId ? 'Simpan Perubahan' : 'Simpan Kelas' }}</button>@if ($editingClassId)<button type="button" wire:click="cancelEditClass" class="btn btn-outline-secondary">Batal</button>@endif</div>
                     </form>
                 </div>
             </div>
@@ -104,14 +104,19 @@
                     <h2 class="h6 fw-bold mb-3">Daftar Kelas</h2>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Kode</th><th>Nama</th><th>Tingkat</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Kode</th><th>Nama</th><th>Tingkat</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                             <tbody>
                                 @forelse ($classes as $class)
                                     <tr wire:key="cls-row-{{ $class->id }}">
                                         <td class="fw-semibold">{{ $class->code }}</td>
                                         <td>{{ $class->name }}</td>
                                         <td>{{ $class->grade_level ?? '-' }}</td>
-                                        <td><span class="badge bg-info-subtle text-primary">{{ $class->status->label() }}</span></td>
+                                        <td><span class="badge {{ $class->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $class->status->label() }}</span></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" wire:click="editClass({{ $class->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
+                                            <button type="button" wire:click="toggleClassStatus({{ $class->id }})" class="btn btn-outline-secondary btn-sm">{{ $class->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                            <button type="button" wire:click="deleteClass({{ $class->id }})" wire:confirm="Hapus kelas ini secara permanen? Hanya kelas tanpa siswa dan tanpa penugasan ujian yang dapat dihapus." class="btn btn-outline-danger btn-sm">Hapus</button>
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr><td colspan="5" class="text-secondary text-center">Belum ada data kelas.</td></tr>
