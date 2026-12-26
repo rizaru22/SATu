@@ -77,6 +77,7 @@
             </div>
         </div>
     @elseif ($tab === 'classes')
+        @include('livewire.staff.partials.contextual-import')
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
@@ -129,6 +130,7 @@
             </div>
         </div>
     @elseif ($tab === 'subjects')
+        @include('livewire.staff.partials.contextual-import')
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
