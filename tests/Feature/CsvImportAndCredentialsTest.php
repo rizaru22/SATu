@@ -113,6 +113,14 @@ test('credential issuance hashes passwords and reset invalidates previous passwo
     $class = SchoolClass::factory()->create(['school_id' => $school->id]);
     $student = Student::factory()->create(['school_id' => $school->id, 'class_id' => $class->id]);
     $exam = Exam::factory()->create(['school_id' => $school->id, 'created_by' => $admin->id]);
+    $sitting = ExamSitting::factory()->create(['exam_id' => $exam->id]);
+    $room = ExamRoom::factory()->create(['exam_sitting_id' => $sitting->id, 'capacity' => 10]);
+    RoomStudentAssignment::query()->create([
+        'student_id' => $student->id,
+        'exam_room_id' => $room->id,
+        'assigned_by' => $admin->id,
+        'starts_at' => now(),
+    ]);
 
     $service = app(CredentialIssuanceService::class);
     $issued = $service->issueForExam($exam, $admin);
@@ -124,6 +132,8 @@ test('credential issuance hashes passwords and reset invalidates previous passwo
     $assignment = $exam->examAssignments()->firstOrFail();
 
     expect($assignment->password)->not->toBe($card['password']);
+    expect($assignment->printable_password)->not->toBe($card['password']);
+    expect($service->cardsForExam($exam)[0]['password'])->toBe($card['password']);
     expect(Hash::check($card['password'], $assignment->password))->toBeTrue();
 
     $resetCard = $service->resetPassword($assignment, $admin, 'Kartu hilang');
@@ -131,4 +141,5 @@ test('credential issuance hashes passwords and reset invalidates previous passwo
 
     expect(Hash::check($card['password'], $assignment->password))->toBeFalse();
     expect(Hash::check($resetCard['password'], $assignment->password))->toBeTrue();
+    expect($service->cardsForExam($exam)[0]['password'])->toBe($resetCard['password']);
 });
