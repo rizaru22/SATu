@@ -4,14 +4,11 @@ namespace App\Livewire\Exam;
 
 use App\Services\ParticipantAuthService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 class Login extends Component
 {
-    public string $examCode = '';
-
     public string $username = '';
 
     public string $password = '';
@@ -21,7 +18,9 @@ class Login extends Component
         $existing = $participantAuth->currentAssignment();
 
         if ($existing !== null) {
-            if ($existing->identity_confirmed_at !== null) {
+            if (! $participantAuth->hasSelectedExam()) {
+                $this->redirectRoute('exam.select');
+            } elseif ($existing->identity_confirmed_at !== null) {
                 $this->redirectRoute('exam.home');
             } else {
                 $this->redirectRoute('exam.confirm');
@@ -31,18 +30,15 @@ class Login extends Component
 
     public function submit(ParticipantAuthService $participantAuth): void
     {
-        $this->examCode = Str::upper(trim($this->examCode));
         $this->username = trim($this->username);
 
         $this->validate([
-            'examCode' => ['required', 'string', 'max:50'],
             'username' => ['required', 'string', 'max:80'],
             'password' => ['required', 'string', 'max:255'],
         ]);
 
         try {
-            $assignment = $participantAuth->authenticate(
-                examCode: $this->examCode,
+            $participantAuth->authenticate(
                 username: $this->username,
                 password: $this->password,
                 ip: (string) request()->ip(),
@@ -57,13 +53,7 @@ class Login extends Component
             return;
         }
 
-        if ($assignment->identity_confirmed_at !== null) {
-            $this->redirectRoute('exam.home');
-
-            return;
-        }
-
-        $this->redirectRoute('exam.confirm');
+        $this->redirectRoute('exam.select');
     }
 
     public function render(): View

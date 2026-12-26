@@ -3,6 +3,7 @@
 use App\Livewire\Exam\AttemptRunner;
 use App\Livewire\Exam\ConfirmIdentity;
 use App\Livewire\Exam\Login as ExamLogin;
+use App\Livewire\Exam\SelectExam;
 use App\Livewire\Exam\SubjectList;
 use App\Livewire\Staff\Dashboard as StaffDashboard;
 use App\Livewire\Staff\ExamManager;
@@ -25,6 +26,7 @@ Route::prefix('ujian')->name('exam.')->group(function (): void {
     Route::get('/login', ExamLogin::class)->name('login');
 
     Route::middleware('participant.auth')->group(function (): void {
+        Route::get('/pilih', SelectExam::class)->name('select');
         Route::get('/konfirmasi', ConfirmIdentity::class)->name('confirm');
         Route::post('/logout', function (ParticipantAuthService $participantAuth): RedirectResponse {
             $participantAuth->logout();

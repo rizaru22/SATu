@@ -15,16 +15,18 @@ class ParticipantAuthService
 {
     public const SESSION_KEY = 'satu.participant_assignment_id';
 
+    public const SELECTED_EXAM_KEY = 'satu.participant_exam_selected';
+
     public function __construct(public AuditService $audit) {}
 
     /**
-     * Authenticate participant against a specific exam code, username, and password.
+     * Authenticate using the exam-specific username and password only.
+     * The assignment remains bound to its own exam and is selected in the next step.
      */
-    public function authenticate(string $examCode, string $username, string $password, string $ip): ExamAssignment
+    public function authenticate(string $username, string $password, string $ip): ExamAssignment
     {
-        $normalizedCode = Str::upper(trim($examCode));
         $normalizedUsername = trim($username);
-        $throttleKey = 'participant-login:'.Str::lower($normalizedCode.'|'.$normalizedUsername).'|'.$ip;
+        $throttleKey = 'participant-login:'.Str::lower($normalizedUsername).'|'.$ip;
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -35,12 +37,12 @@ class ParticipantAuthService
         }
 
         $assignment = ExamAssignment::query()
-            ->with(['exam', 'student'])
+            ->with(['exam.school', 'student'])
             ->where('username', $normalizedUsername)
-            ->whereHas('exam', function ($query) use ($normalizedCode): void {
-                $query->whereRaw('UPPER(code) = ?', [$normalizedCode])
-                    ->whereIn('status', [ExamStatus::Published->value, ExamStatus::Active->value]);
-            })
+            ->whereHas('exam', fn ($query) => $query->whereIn('status', [
+                ExamStatus::Published->value,
+                ExamStatus::Active->value,
+            ]))
             ->first();
 
         if (
@@ -54,21 +56,17 @@ class ParticipantAuthService
             $this->audit->log(
                 eventType: ExamEventType::ParticipantLoginFailed,
                 examAssignmentId: $assignment?->id,
-                metadata: [
-                    'exam_code' => $normalizedCode,
-                    'username' => $normalizedUsername,
-                    'ip' => $ip,
-                ],
+                metadata: ['username' => $normalizedUsername, 'ip' => $ip],
             );
 
             throw ValidationException::withMessages([
-                'username' => 'Kode ujian, username, atau password tidak valid.',
+                'username' => 'Username atau password tidak valid, atau akun ujian tidak tersedia.',
             ]);
         }
 
         RateLimiter::clear($throttleKey);
-
         session()->put(self::SESSION_KEY, $assignment->id);
+        session()->forget(self::SELECTED_EXAM_KEY);
         session()->regenerate();
 
         $this->audit->log(
@@ -78,6 +76,49 @@ class ParticipantAuthService
         );
 
         return $assignment;
+    }
+
+    /**
+     * Confirm that the exam selected by the participant is exactly the exam
+     * linked to the authenticated exam assignment, and that room placement exists.
+     */
+    public function selectExam(ExamAssignment $assignment, string $examCode): void
+    {
+        $normalizedCode = Str::upper(trim($examCode));
+        $assignment->loadMissing(['exam', 'student.activeRoomAssignment.room.sitting']);
+
+        $placement = $assignment->student->activeRoomAssignment;
+        $isCorrectExam = Str::upper($assignment->exam->code) === $normalizedCode;
+        $isExamAvailable = in_array($assignment->exam->status, [
+            ExamStatus::Published,
+            ExamStatus::Active,
+        ], true);
+        $isCorrectPlacement = $placement !== null
+            && $placement->room !== null
+            && $placement->room->sitting !== null
+            && (int) $placement->room->sitting->exam_id === (int) $assignment->exam_id;
+
+        if (! $isCorrectExam || ! $isExamAvailable || ! $isCorrectPlacement) {
+            $this->audit->log(
+                eventType: ExamEventType::ParticipantLoginFailed,
+                examAssignmentId: $assignment->id,
+                metadata: [
+                    'reason' => 'exam_selection_invalid_or_unavailable',
+                    'submitted_exam_code' => $normalizedCode,
+                ],
+            );
+
+            throw ValidationException::withMessages([
+                'examCode' => 'Ujian tidak tersedia untuk akun ini atau penempatan sesi dan ruang belum valid.',
+            ]);
+        }
+
+        session()->put(self::SELECTED_EXAM_KEY, true);
+    }
+
+    public function hasSelectedExam(): bool
+    {
+        return session()->boolean(self::SELECTED_EXAM_KEY);
     }
 
     public function currentAssignment(): ?ExamAssignment
@@ -93,7 +134,7 @@ class ParticipantAuthService
             ->find((int) $assignmentId);
 
         if ($assignment === null || $assignment->status !== RecordStatus::Active) {
-            session()->forget(self::SESSION_KEY);
+            session()->forget([self::SESSION_KEY, self::SELECTED_EXAM_KEY]);
 
             return null;
         }

@@ -19,6 +19,10 @@ class EnsureParticipantIdentityConfirmed
             return redirect()->route('exam.login');
         }
 
+        if (! $this->participantAuth->hasSelectedExam()) {
+            return redirect()->route('exam.select');
+        }
+
         if ($assignment->identity_confirmed_at === null) {
             return redirect()->route('exam.confirm');
         }

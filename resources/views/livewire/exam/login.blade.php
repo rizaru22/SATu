@@ -4,7 +4,7 @@
             <div class="auth-brand-mark" aria-hidden="true">S<span>A</span></div>
             <p class="auth-eyebrow text-primary">Sistem Asesmen Terpadu</p>
             <h1 class="auth-title">Masuk ke ruang ujian</h1>
-            <p class="auth-description text-secondary">Gunakan kode ujian dan kredensial pada kartu peserta.</p>
+            <p class="auth-description text-secondary">Masukkan username dan password pada kartu peserta.</p>
         </header>
 
         <section class="auth-card card">
@@ -14,12 +14,6 @@
                 @endif
 
                 <form wire:submit="submit" novalidate>
-                    <div class="mb-3">
-                        <label for="examCode" class="form-label fw-semibold">Kode ujian</label>
-                        <input id="examCode" type="text" class="form-control form-control-lg text-uppercase @error('examCode') is-invalid @enderror"
-                            wire:model="examCode" autocomplete="off" placeholder="Contoh: SAS-2026" required>
-                        @error('examCode') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                    </div>
                     <div class="mb-3">
                         <label for="username" class="form-label fw-semibold">Username</label>
                         <input id="username" type="text" class="form-control form-control-lg @error('username') is-invalid @enderror"
