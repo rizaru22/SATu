@@ -430,7 +430,7 @@
                 </div>
             </div>
 
-            <div class="col-12 col-lg-6">
+            <div class="col-12">
                 <div class="satu-card p-3 p-lg-4 mb-4" id="exam-rooms">
                     <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 2</span><h2 class="h6 fw-bold mb-1">Sesi &amp; ruang pelaksanaan</h2><p class="small exam-muted mb-0">Buat jadwal sesi terlebih dahulu, kemudian tambahkan ruang dan pengawas.</p></div>
                     <div class="small fw-semibold text-secondary mb-2">A. Buat sesi</div>
