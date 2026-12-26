@@ -41,7 +41,7 @@ use Illuminate\Support\Carbon;
     'password_changed_at',
     'identity_confirmed_at',
 ])]
-#[Hidden(['password'])]
+#[Hidden(['password', 'printable_password'])]
 class ExamAssignment extends Model
 {
     /** @use HasFactory<ExamAssignmentFactory> */
