@@ -31,6 +31,30 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolePermissionSeeder::class);
 
+        $superAdminEmail = env('SATU_SUPER_ADMIN_EMAIL', 'superadmin@satu.sch.id');
+        $superAdminPassword = env('SATU_SUPER_ADMIN_PASSWORD');
+
+        if (! $superAdminPassword && app()->environment(['local', 'testing'])) {
+            $superAdminPassword = 'password';
+        }
+
+        if (! $superAdminPassword) {
+            throw new \\RuntimeException('Set SATU_SUPER_ADMIN_PASSWORD before running DatabaseSeeder outside local/testing.');
+        }
+
+        $superAdmin = User::query()->firstOrNew(['email' => $superAdminEmail]);
+        $isNewSuperAdmin = ! $superAdmin->exists;
+        $superAdmin->forceFill([
+            'school_id' => null,
+            'name' => 'Super Administrator SATu',
+            'email_verified_at' => $superAdmin->email_verified_at ?? now(),
+            'status' => RecordStatus::Active->value,
+        ]);
+        if ($isNewSuperAdmin || env('SATU_SUPER_ADMIN_PASSWORD')) {
+            $superAdmin->password = $superAdminPassword;
+        }
+        $superAdmin->save();
+
         $school = School::query()->firstOrCreate(
             ['code' => 'SMAN1-SATU'],
             [
@@ -74,7 +98,7 @@ class DatabaseSeeder extends Seeder
         );
 
         $roles = Role::query()->pluck('id', 'name');
-        $admin->roles()->syncWithoutDetaching([$roles[RoleName::Admin->value]]);
+        $superAdmin->roles()->syncWithoutDetaching([$roles[RoleName::SuperAdmin->value]]);\n        $admin->roles()->syncWithoutDetaching([$roles[RoleName::Admin->value]]);
         $teacher->roles()->syncWithoutDetaching([$roles[RoleName::Teacher->value]]);
         $proctor->roles()->syncWithoutDetaching([$roles[RoleName::Proctor->value]]);
 
