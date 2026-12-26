@@ -82,6 +82,9 @@ class ExamManager extends Component
     /** @var array<int, int|string|null> */
     public array $placementRoomIds = [];
 
+    /** @var array<int, int|string|null> */
+    public array $placementSittingIds = [];
+
     /** @var list<int> */
     public array $selectedStudentIds = [];
 
@@ -297,10 +300,11 @@ class ExamManager extends Component
         $this->authorizeAdmin();
         abort_if($this->selectedExamId === null, 404);
         $roomId = $this->placementRoomIds[$studentId] ?? null;
-        validator(['room_id' => $roomId], ['room_id' => ['required', 'integer', 'exists:exam_rooms,id']])->validate();
+        $sittingId = $this->placementSittingIds[$studentId] ?? null;
+        validator(['sitting_id' => $sittingId, 'room_id' => $roomId], ['sitting_id' => ['required', 'integer', 'exists:exam_sittings,id'], 'room_id' => ['required', 'integer', 'exists:exam_rooms,id']])->validate();
         $exam = Exam::query()->findOrFail($this->selectedExamId);
         $student = Student::query()->where('school_id', $exam->school_id)->findOrFail($studentId);
-        $room = ExamRoom::query()->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($roomId);
+        $room = ExamRoom::query()->where('exam_sitting_id', $sittingId)->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($roomId);
         $placementService->assignOrMoveStudent($student, $room, auth()->user(), 'Penempatan melalui tabel peserta');
         session()->flash('exam_notice', 'Penempatan peserta berhasil disimpan.');
     }
