@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Staff;
 
+use App\Enums\ImportEntityType;
 use App\Enums\RecordStatus;
+use App\Models\ImportBatch;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -11,10 +13,28 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use App\Services\CsvImportService;
 use Livewire\Component;
 
 class MasterManager extends Component
 {
+    use WithFileUploads;
+
+    public bool $importOpen = false;
+
+    public ?TemporaryUploadedFile $importFile = null;
+
+    public ?int $importTargetClassId = null;
+
+    public ?int $importPreviewBatchId = null;
+
+    public array $importPreviewRows = [];
+
+    public array $importPreviewErrors = [];
+
     public string $tab = 'schools';
 
     public ?int $selectedSchoolId = null;
@@ -54,6 +74,143 @@ class MasterManager extends Component
     public string $studentName = '';
 
     public ?int $editingStudentId = null;
+
+    protected function currentImportType(): ImportEntityType
+    {
+        return match ($this->tab) {
+            'schools' => ImportEntityType::Schools,
+            'classes' => ImportEntityType::Classes,
+            'subjects' => ImportEntityType::Subjects,
+            'students' => ImportEntityType::Students,
+            default => abort(404),
+        };
+    }
+
+    public function openImport(): void
+    {
+        $this->authorizeAdmin();
+        abort_unless(in_array($this->tab, ['schools', 'classes', 'subjects', 'students'], true), 404);
+        $this->resetImport();
+        $this->importOpen = true;
+    }
+
+    public function resetImport(): void
+    {
+        $this->reset(['importFile', 'importPreviewBatchId', 'importPreviewRows', 'importPreviewErrors']);
+        $this->resetValidation();
+    }
+
+    public function downloadImportTemplate()
+    {
+        $this->authorizeAdmin();
+        $type = $this->currentImportType();
+        $headers = $type->expectedHeaders();
+
+        if ($type === ImportEntityType::Students && $this->importTargetClassId !== null) {
+            $class = SchoolClass::query()->where('school_id', $this->selectedSchoolId)->findOrFail($this->importTargetClassId);
+            $headers = array_values(array_diff($headers, ['class_code']));
+            $fileName = 'template-siswa-'.$class->code.'.csv';
+        } else {
+            $fileName = 'template-'.$type->value.'.csv';
+        }
+
+        return response()->streamDownload(function () use ($headers): void {
+            $output = fopen('php://output', 'w');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, $headers);
+            fclose($output);
+        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function previewImport(CsvImportService $importService): void
+    {
+        $this->authorizeAdmin();
+        $type = $this->currentImportType();
+
+        $this->validate([
+            'selectedSchoolId' => ['required', 'exists:schools,id'],
+            'importFile' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'importTargetClassId' => [$type === ImportEntityType::Students ? 'required' : 'nullable', Rule::exists('classes', 'id')->where('school_id', $this->selectedSchoolId)],
+        ]);
+
+        $school = School::query()->findOrFail($this->selectedSchoolId);
+        $targetClass = $type === ImportEntityType::Students
+            ? SchoolClass::query()->where('school_id', $school->id)->findOrFail($this->importTargetClassId)
+            : null;
+
+        try {
+            $result = $importService->validateAndPreview(
+                school: $school,
+                entityType: $type,
+                fileName: $this->importFile->getClientOriginalName(),
+                csvContent: (string) file_get_contents($this->importFile->getRealPath()),
+                actor: auth()->user(),
+                targetClass: $targetClass,
+            );
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('importFile', $message);
+                }
+            }
+
+            return;
+        }
+
+        $this->importPreviewBatchId = $result['batch']->id;
+        $this->importPreviewRows = $result['valid_rows'];
+        $this->importPreviewErrors = $result['errors'];
+    }
+
+    public function commitImport(CsvImportService $importService): void
+    {
+        $this->authorizeAdmin();
+
+        if ($this->importPreviewBatchId === null) {
+            return;
+        }
+
+        $batch = ImportBatch::query()->where('school_id', $this->selectedSchoolId)->findOrFail($this->importPreviewBatchId);
+        abort_unless($batch->entity_type === $this->currentImportType(), 403);
+
+        try {
+            $importService->commitBatch($batch, $this->importPreviewRows, auth()->user());
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $messages) {
+                foreach ($messages as $message) {
+                    $this->addError('importFile', $message);
+                }
+            }
+
+            return;
+        }
+
+        $this->resetImport();
+        $this->importOpen = false;
+        session()->flash('master_notice', 'Impor data berhasil dikonfirmasi dan disimpan.');
+    }
+
+    public function updatedTab(): void
+    {
+        $this->importOpen = false;
+        $this->resetImport();
+    }
+
+    public function updatedImportFile(): void
+    {
+        $this->reset(['importPreviewBatchId', 'importPreviewRows', 'importPreviewErrors']);
+    }
+
+    public function updatedSelectedSchoolId(): void
+    {
+        $this->importTargetClassId = null;
+        $this->resetImport();
+    }
+
+    public function updatedImportTargetClassId(): void
+    {
+        $this->resetImport();
+    }
 
     public function mount(): void
     {
@@ -467,8 +624,15 @@ class MasterManager extends Component
             ? Student::query()->with('schoolClass')->where('school_id', $this->selectedSchoolId)->orderBy('name')->limit(100)->get()
             : collect();
 
+        $importHeaders = $this->currentImportType()->expectedHeaders();
+        if ($this->tab === 'students' && $this->importTargetClassId !== null) {
+            $importHeaders = array_values(array_diff($importHeaders, ['class_code']));
+        }
+
         return view('livewire.staff.master-manager', [
             'schools' => $schools,
+            'importBatches' => ImportBatch::query()->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->where('entity_type', $this->currentImportType()->value)->latest()->limit(5)->get(),
+            'importHeaders' => $importHeaders,
             'classes' => $classes,
             'subjects' => $subjects,
             'students' => $students,

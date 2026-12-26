@@ -54,6 +54,59 @@ test('csv import previews validation errors without writing data and commits whe
     expect(Student::query()->count())->toBe(2);
 });
 
+test('student CSV import can target a selected class without requiring class code in the file', function () {
+    $school = School::factory()->create();
+    $class = SchoolClass::factory()->create([
+        'school_id' => $school->id,
+        'code' => 'XI-RPL-1',
+        'name' => 'XI RPL 1',
+    ]);
+    $admin = User::factory()->create(['school_id' => $school->id]);
+
+    $csv = "nisn,student_number,name,status\n"
+        ."0011223344,1001,Andi Wijaya,active\n"
+        ."0011223345,1002,Rina Putri,active\n";
+
+    $preview = app(CsvImportService::class)->validateAndPreview(
+        $school,
+        ImportEntityType::Students,
+        'siswa-xi-rpl-1.csv',
+        $csv,
+        $admin,
+        $class,
+    );
+
+    expect($preview['errors'])->toBe([]);
+    expect($preview['valid_rows'])->toHaveCount(2);
+    expect($preview['valid_rows'][0]['class_code'])->toBe('XI-RPL-1');
+
+    app(CsvImportService::class)->commitBatch($preview['batch'], $preview['valid_rows'], $admin);
+
+    expect(Student::query()->where('school_id', $school->id)->where('class_id', $class->id)->count())->toBe(2);
+});
+
+test('school CSV import creates and updates school master records', function () {
+    $school = School::factory()->create();
+    $admin = User::factory()->create(['school_id' => $school->id]);
+
+    $csv = "code,name,timezone,status\n"
+        ."SMK-TEST,SMK Contoh,Asia/Jakarta,active\n";
+
+    $preview = app(CsvImportService::class)->validateAndPreview(
+        $school,
+        ImportEntityType::Schools,
+        'sekolah.csv',
+        $csv,
+        $admin,
+    );
+
+    expect($preview['errors'])->toBe([]);
+
+    app(CsvImportService::class)->commitBatch($preview['batch'], $preview['valid_rows'], $admin);
+
+    expect(School::query()->where('code', 'SMK-TEST')->value('name'))->toBe('SMK Contoh');
+});
+
 test('credential issuance hashes passwords and reset invalidates previous password', function () {
     $school = School::factory()->create();
     $admin = User::factory()->create(['school_id' => $school->id]);
