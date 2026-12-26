@@ -1,3 +1,8 @@
+<div class="d-flex justify-content-end mb-3">
+    <button type="button" wire:click="openImport" class="btn btn-outline-primary btn-sm">
+        <span class="me-1">↓</span> Impor {{ match ($tab) { 'schools' => 'Sekolah', 'classes' => 'Kelas', 'subjects' => 'Mapel', 'students' => 'Siswa', default => 'Data' } }} dari CSV
+    </button>
+</div>
 @if ($importOpen)
     <div class="satu-card p-3 p-lg-4 mb-4 border border-primary-subtle">
         <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
