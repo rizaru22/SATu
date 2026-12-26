@@ -131,7 +131,7 @@
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Mata Pelajaran</h2>
+                    <h2 class="h6 fw-bold mb-3">{{ $editingSubjectId ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran' }}</h2>
                     <form wire:submit="saveSubject">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Kode Mapel</label>
@@ -143,7 +143,7 @@
                             <input type="text" class="form-control @error('subjectName') is-invalid @enderror" wire:model="subjectName" placeholder="Matematika">
                             @error('subjectName') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Simpan Mapel</button>
+                        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary flex-grow-1">{{ $editingSubjectId ? 'Simpan Perubahan' : 'Simpan Mapel' }}</button>@if ($editingSubjectId)<button type="button" wire:click="cancelEditSubject" class="btn btn-outline-secondary">Batal</button>@endif</div>
                     </form>
                 </div>
             </div>
@@ -152,16 +152,21 @@
                     <h2 class="h6 fw-bold mb-3">Daftar Mata Pelajaran</h2>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Kode</th><th>Nama</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Kode</th><th>Nama</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                             <tbody>
                                 @forelse ($subjects as $subject)
                                     <tr wire:key="sub-row-{{ $subject->id }}">
                                         <td class="fw-semibold">{{ $subject->code }}</td>
                                         <td>{{ $subject->name }}</td>
-                                        <td><span class="badge bg-info-subtle text-primary">{{ $subject->status->label() }}</span></td>
+                                        <td><span class="badge {{ $subject->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $subject->status->label() }}</span></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" wire:click="editSubject({{ $subject->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
+                                            <button type="button" wire:click="toggleSubjectStatus({{ $subject->id }})" class="btn btn-outline-secondary btn-sm">{{ $subject->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                            <button type="button" wire:click="deleteSubject({{ $subject->id }})" wire:confirm="Hapus mata pelajaran ini? Hanya mapel tanpa penugasan ujian yang dapat dihapus." class="btn btn-outline-danger btn-sm">Hapus</button>
+                                        </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="text-secondary text-center">Belum ada mata pelajaran.</td></tr>
+                                    <tr><td colspan="4" class="text-secondary text-center">Belum ada mata pelajaran.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -173,7 +178,7 @@
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Siswa</h2>
+                    <h2 class="h6 fw-bold mb-3">{{ $editingStudentId ? 'Ubah Data Siswa' : 'Tambah Siswa' }}</h2>
                     <form wire:submit="saveStudent">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Nama Lengkap</label>
@@ -199,7 +204,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Simpan Siswa</button>
+                        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary flex-grow-1">{{ $editingStudentId ? 'Simpan Perubahan' : 'Simpan Siswa' }}</button>@if ($editingStudentId)<button type="button" wire:click="cancelEditStudent" class="btn btn-outline-secondary">Batal</button>@endif</div>
                     </form>
                 </div>
             </div>
@@ -217,9 +222,9 @@
                                         <td class="small">{{ $student->schoolClass?->name ?? '-' }}</td>
                                         <td><span class="badge {{ $student->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $student->status->label() }}</span></td>
                                         <td>
-                                            <button type="button" wire:click="toggleStudentStatus({{ $student->id }})" class="btn btn-outline-secondary btn-sm">
-                                                Ubah Status
-                                            </button>
+                                            <button type="button" wire:click="editStudent({{ $student->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
+                                            <button type="button" wire:click="toggleStudentStatus({{ $student->id }})" class="btn btn-outline-secondary btn-sm">{{ $student->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                            <button type="button" wire:click="deleteStudent({{ $student->id }})" wire:confirm="Hapus siswa ini secara permanen? Hanya siswa tanpa riwayat ujian atau penempatan yang dapat dihapus." class="btn btn-outline-danger btn-sm">Hapus</button>
                                         </td>
                                     </tr>
                                 @empty

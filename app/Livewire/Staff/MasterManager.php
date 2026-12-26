@@ -42,6 +42,8 @@ class MasterManager extends Component
 
     public string $subjectName = '';
 
+    public ?int $editingSubjectId = null;
+
     // Student form
     public ?int $studentClassId = null;
 
@@ -50,6 +52,8 @@ class MasterManager extends Component
     public string $studentNumber = '';
 
     public string $studentName = '';
+
+    public ?int $editingStudentId = null;
 
     public function mount(): void
     {
@@ -273,10 +277,19 @@ class MasterManager extends Component
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('subjects', 'code')->where('school_id', $this->selectedSchoolId),
+                Rule::unique('subjects', 'code')->where('school_id', $this->selectedSchoolId)->ignore($this->editingSubjectId),
             ],
             'subjectName' => ['required', 'string', 'max:255'],
         ]);
+
+        if ($this->editingSubjectId) {
+            $subject = Subject::query()->where('school_id', $this->selectedSchoolId)->findOrFail($this->editingSubjectId);
+            $subject->update(['code' => $this->subjectCode, 'name' => $this->subjectName]);
+            $this->reset(['editingSubjectId', 'subjectCode', 'subjectName']);
+            session()->flash('master_notice', 'Mata pelajaran berhasil diperbarui.');
+
+            return;
+        }
 
         Subject::query()->create([
             'school_id' => $this->selectedSchoolId,
@@ -287,6 +300,51 @@ class MasterManager extends Component
 
         $this->reset(['subjectCode', 'subjectName']);
         session()->flash('master_notice', 'Mata pelajaran berhasil ditambahkan.');
+    }
+
+    public function editSubject(int $subjectId): void
+    {
+        $this->authorizeAdmin();
+        $subject = Subject::query()->where('school_id', $this->selectedSchoolId)->findOrFail($subjectId);
+        $this->editingSubjectId = $subject->id;
+        $this->subjectCode = $subject->code;
+        $this->subjectName = $subject->name;
+        $this->resetValidation();
+    }
+
+    public function cancelEditSubject(): void
+    {
+        $this->reset(['editingSubjectId', 'subjectCode', 'subjectName']);
+        $this->resetValidation();
+    }
+
+    public function toggleSubjectStatus(int $subjectId): void
+    {
+        $this->authorizeAdmin();
+        $subject = Subject::query()->where('school_id', $this->selectedSchoolId)->findOrFail($subjectId);
+        $subject->update([
+            'status' => $subject->status === RecordStatus::Active
+                ? RecordStatus::Inactive->value
+                : RecordStatus::Active->value,
+        ]);
+        session()->flash('master_notice', "Status mata pelajaran {$subject->name} berhasil diperbarui.");
+    }
+
+    public function deleteSubject(int $subjectId): void
+    {
+        $this->authorizeAdmin();
+        $subject = Subject::query()->where('school_id', $this->selectedSchoolId)->findOrFail($subjectId);
+        if ($subject->examSubjects()->exists()) {
+            session()->flash('master_notice', 'Mata pelajaran tidak dapat dihapus karena sudah digunakan dalam ujian. Nonaktifkan jika tidak lagi digunakan.');
+
+            return;
+        }
+
+        $subject->delete();
+        if ($this->editingSubjectId === $subjectId) {
+            $this->cancelEditSubject();
+        }
+        session()->flash('master_notice', 'Mata pelajaran berhasil dihapus.');
     }
 
     public function saveStudent(): void
@@ -303,19 +361,33 @@ class MasterManager extends Component
                 'nullable',
                 'string',
                 'max:30',
-                Rule::unique('students', 'nisn')->where('school_id', $this->selectedSchoolId),
+                Rule::unique('students', 'nisn')->where('school_id', $this->selectedSchoolId)->ignore($this->editingStudentId),
             ],
             'studentNumber' => [
                 'nullable',
                 'string',
                 'max:50',
-                Rule::unique('students', 'student_number')->where('school_id', $this->selectedSchoolId),
+                Rule::unique('students', 'student_number')->where('school_id', $this->selectedSchoolId)->ignore($this->editingStudentId),
             ],
             'studentName' => ['required', 'string', 'max:255'],
         ]);
 
         if ($this->studentNisn === '' && $this->studentNumber === '') {
             $this->addError('studentNisn', 'Minimal salah satu dari NISN atau Nomor Induk harus diisi.');
+
+            return;
+        }
+
+        if ($this->editingStudentId) {
+            $student = Student::query()->where('school_id', $this->selectedSchoolId)->findOrFail($this->editingStudentId);
+            $student->update([
+                'class_id' => $this->studentClassId,
+                'nisn' => $this->studentNisn !== '' ? $this->studentNisn : null,
+                'student_number' => $this->studentNumber !== '' ? $this->studentNumber : null,
+                'name' => $this->studentName,
+            ]);
+            $this->reset(['editingStudentId', 'studentClassId', 'studentNisn', 'studentNumber', 'studentName']);
+            session()->flash('master_notice', 'Data siswa berhasil diperbarui.');
 
             return;
         }
@@ -333,15 +405,51 @@ class MasterManager extends Component
         session()->flash('master_notice', 'Siswa berhasil ditambahkan.');
     }
 
+    public function editStudent(int $studentId): void
+    {
+        $this->authorizeAdmin();
+        $student = Student::query()->where('school_id', $this->selectedSchoolId)->findOrFail($studentId);
+        $this->editingStudentId = $student->id;
+        $this->studentClassId = $student->class_id;
+        $this->studentNisn = $student->nisn ?? '';
+        $this->studentNumber = $student->student_number ?? '';
+        $this->studentName = $student->name;
+        $this->resetValidation();
+    }
+
+    public function cancelEditStudent(): void
+    {
+        $this->reset(['editingStudentId', 'studentClassId', 'studentNisn', 'studentNumber', 'studentName']);
+        $this->resetValidation();
+    }
+
     public function toggleStudentStatus(int $studentId): void
     {
         $this->authorizeAdmin();
-        $student = Student::query()->findOrFail($studentId);
+        $student = Student::query()->where('school_id', $this->selectedSchoolId)->findOrFail($studentId);
         $student->update([
             'status' => $student->status === RecordStatus::Active
                 ? RecordStatus::Inactive->value
                 : RecordStatus::Active->value,
         ]);
+    }
+
+    public function deleteStudent(int $studentId): void
+    {
+        $this->authorizeAdmin();
+        $student = Student::query()->where('school_id', $this->selectedSchoolId)->findOrFail($studentId);
+
+        if ($student->examAssignments()->exists() || $student->roomAssignments()->exists()) {
+            session()->flash('master_notice', 'Siswa tidak dapat dihapus karena sudah memiliki riwayat ujian atau penempatan. Nonaktifkan siswa jika tidak lagi digunakan.');
+
+            return;
+        }
+
+        $student->delete();
+        if ($this->editingStudentId === $studentId) {
+            $this->cancelEditStudent();
+        }
+        session()->flash('master_notice', 'Data siswa berhasil dihapus.');
     }
 
     public function render(): View
