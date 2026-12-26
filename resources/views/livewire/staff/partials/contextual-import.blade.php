@@ -83,7 +83,7 @@
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Waktu</th><th>Berkas</th><th>Baris valid</th><th>Kesalahan</th><th>Status</th></tr></thead>
                 <tbody>
-                    @foreach ($importBatches->where('entity_type.value', match ($tab) { 'schools' => 'schools', 'classes' => 'classes', 'subjects' => 'subjects', 'students' => 'students', default => '' }) as $batch)
+                    @foreach ($importBatches as $batch)
                         <tr>
                             <td class="small">{{ $batch->created_at?->format('d/m/Y H:i') }}</td>
                             <td class="small">{{ $batch->file_name }}</td>
