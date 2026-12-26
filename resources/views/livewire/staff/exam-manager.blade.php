@@ -37,6 +37,7 @@
             body * { visibility: hidden !important; }
             #participant-cards-print,
             #participant-cards-print * { visibility: visible !important; }
+            #participant-cards-print .no-print { display: none !important; visibility: hidden !important; }
             #participant-cards-print {
                 display: block !important;
                 position: absolute !important;
