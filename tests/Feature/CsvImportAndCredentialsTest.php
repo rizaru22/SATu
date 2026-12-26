@@ -3,6 +3,9 @@
 use App\Enums\ImportEntityType;
 use App\Enums\ImportStatus;
 use App\Models\Exam;
+use App\Models\ExamRoom;
+use App\Models\ExamSitting;
+use App\Models\RoomStudentAssignment;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
