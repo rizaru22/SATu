@@ -171,6 +171,7 @@ class MasterManager extends Component
         }
 
         $batch = ImportBatch::query()->where('school_id', $this->selectedSchoolId)->findOrFail($this->importPreviewBatchId);
+        abort_unless($batch->entity_type === $this->currentImportType(), 403);
 
         try {
             $importService->commitBatch($batch, $this->importPreviewRows, auth()->user());
@@ -187,6 +188,17 @@ class MasterManager extends Component
         $this->resetImport();
         $this->importOpen = false;
         session()->flash('master_notice', 'Impor data berhasil dikonfirmasi dan disimpan.');
+    }
+
+    public function updatedSelectedSchoolId(): void
+    {
+        $this->importTargetClassId = null;
+        $this->resetImport();
+    }
+
+    public function updatedImportTargetClassId(): void
+    {
+        $this->resetImport();
     }
 
     public function mount(): void
