@@ -20,7 +20,7 @@ class CredentialIssuanceService
 
     /**
      * Issue credentials for active students in the exam's school who do not have one yet.
-     * Plaintext passwords are returned once in memory for immediate card printing and never stored.
+     * Plaintext passwords are returned for immediate printing and retained only as encrypted printable values.
      *
      * @param  list<int>|null  $studentIds
      * @return array{batch: CredentialIssuanceBatch, cards: list<array<string, mixed>>}
