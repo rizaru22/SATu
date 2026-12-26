@@ -324,18 +324,20 @@
                                         <td><input class="form-check-input placement-check" type="checkbox" value="{{ $student->id }}" wire:model="selectedStudentIds"></td>
                                         <td><div class="fw-semibold small">{{ $student->name }}</div><div class="text-secondary small">{{ $student->nisn ?? $student->student_number ?? '-' }}</div></td>
                                         <td class="small">{{ $student->schoolClass?->name ?? '-' }}</td>
-                                        <td class="small">{{ $currentPlacements->get($student->id)?->room?->sitting?->name ?? 'Belum ditempatkan' }}</td>
                                         <td>
-                                            <select class="form-select form-select-sm mb-1" wire:model.live="placementSittingIds.{{ $student->id }}">
+                                            <select class="form-select form-select-sm" wire:model.live="placementSittingIds.{{ $student->id }}">
                                                 <option value="">-- Pilih sesi --</option>
                                                 @foreach ($selectedExam->examSittings as $sitting)
-                                                    <option value="{{ $sitting->id }}" @selected(($placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id) == $sitting->id)>{{ $sitting->name }}</option>
+                                                    <option value="{{ $sitting->id }}" @selected(($placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id) == $sitting->id)>{{ $sitting->code }} — {{ $sitting->name }}</option>
                                                 @endforeach
                                             </select>
-                                            <select class="form-select form-select-sm" wire:model="placementRoomIds.{{ $student->id }}">
-                                                <option value="">-- Pilih ruang --</option>
+                                        </td>
+                                        <td>
+                                            @php($selectedSittingId = $placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id)
+                                            <select class="form-select form-select-sm" wire:model="placementRoomIds.{{ $student->id }}" @disabled(!$selectedSittingId)>
+                                                <option value="">{{ $selectedSittingId ? '-- Pilih ruang --' : '-- Pilih sesi dahulu --' }}</option>
                                                 @foreach ($selectedExam->examSittings as $sitting)
-                                                    @if (($placementSittingIds[$student->id] ?? $currentPlacements->get($student->id)?->room?->exam_sitting_id) == $sitting->id)
+                                                    @if ($selectedSittingId == $sitting->id)
                                                         @foreach ($sitting->rooms as $room)
                                                             <option value="{{ $room->id }}" @selected(($placementRoomIds[$student->id] ?? $currentPlacements->get($student->id)?->exam_room_id) == $room->id)>{{ $room->code }} — {{ $room->name }}</option>
                                                         @endforeach
