@@ -84,4 +84,14 @@ class RoomPlacementService
             return $newPlacement;
         });
     }
+    /** @param \Illuminate\Support\Collection<int, Student> $students */
+    public function assignManyToRoom(\Illuminate\Support\Collection $students, ExamRoom $room, User $actor, ?string $reason = null): void
+    {
+        DB::transaction(function () use ($students, $room, $actor, $reason): void {
+            foreach ($students as $student) {
+                $this->assignOrMoveStudent($student, $room, $actor, $reason);
+            }
+        });
+    }
+
 }
