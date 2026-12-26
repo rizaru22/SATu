@@ -26,6 +26,8 @@ class MasterManager extends Component
 
     public string $schoolTimezone = 'Asia/Jakarta';
 
+    public ?int $editingSchoolId = null;
+
     // Class form
     public string $classCode = '';
 
@@ -61,10 +63,24 @@ class MasterManager extends Component
         $this->schoolName = trim($this->schoolName);
 
         $this->validate([
-            'schoolCode' => ['required', 'string', 'max:50', 'unique:schools,code'],
+            'schoolCode' => ['required', 'string', 'max:50', Rule::unique('schools', 'code')->ignore($this->editingSchoolId)],
             'schoolName' => ['required', 'string', 'max:255'],
             'schoolTimezone' => ['required', 'string', 'max:64'],
         ]);
+
+        if ($this->editingSchoolId) {
+            $school = School::query()->findOrFail($this->editingSchoolId);
+            $school->update([
+                'code' => $this->schoolCode,
+                'name' => $this->schoolName,
+                'timezone' => $this->schoolTimezone,
+            ]);
+            $this->reset(['editingSchoolId', 'schoolCode', 'schoolName']);
+            $this->schoolTimezone = 'Asia/Jakarta';
+            session()->flash('master_notice', 'Data sekolah berhasil diperbarui.');
+
+            return;
+        }
 
         $school = School::query()->create([
             'code' => $this->schoolCode,
@@ -76,6 +92,68 @@ class MasterManager extends Component
         $this->selectedSchoolId = $school->id;
         $this->reset(['schoolCode', 'schoolName']);
         session()->flash('master_notice', 'Sekolah berhasil ditambahkan.');
+    }
+
+    public function editSchool(int $schoolId): void
+    {
+        $this->authorizeAdmin();
+        $school = School::query()->findOrFail($schoolId);
+
+        $this->editingSchoolId = $school->id;
+        $this->schoolCode = $school->code;
+        $this->schoolName = $school->name;
+        $this->schoolTimezone = $school->timezone;
+        $this->resetValidation();
+    }
+
+    public function cancelEditSchool(): void
+    {
+        $this->reset(['editingSchoolId', 'schoolCode', 'schoolName']);
+        $this->schoolTimezone = 'Asia/Jakarta';
+        $this->resetValidation();
+    }
+
+    public function toggleSchoolStatus(int $schoolId): void
+    {
+        $this->authorizeAdmin();
+        $school = School::query()->findOrFail($schoolId);
+        $school->update([
+            'status' => $school->status === RecordStatus::Active
+                ? RecordStatus::Inactive->value
+                : RecordStatus::Active->value,
+        ]);
+
+        session()->flash('master_notice', "Status sekolah {$school->name} berhasil diperbarui.");
+    }
+
+    public function deleteSchool(int $schoolId): void
+    {
+        $this->authorizeAdmin();
+        $school = School::query()->findOrFail($schoolId);
+
+        $hasRelatedData = $school->users()->exists()
+            || $school->classes()->exists()
+            || $school->students()->exists()
+            || $school->subjects()->exists()
+            || $school->exams()->exists();
+
+        if ($hasRelatedData) {
+            session()->flash('master_notice', 'Sekolah tidak dapat dihapus karena sudah memiliki data terkait. Nonaktifkan sekolah jika tidak lagi digunakan.');
+
+            return;
+        }
+
+        $school->delete();
+
+        if ($this->selectedSchoolId === $schoolId) {
+            $this->selectedSchoolId = School::query()->orderBy('name')->value('id');
+        }
+
+        if ($this->editingSchoolId === $schoolId) {
+            $this->cancelEditSchool();
+        }
+
+        session()->flash('master_notice', 'Data sekolah berhasil dihapus.');
     }
 
     public function saveClass(): void

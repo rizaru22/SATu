@@ -29,7 +29,7 @@
         <div class="row g-4">
             <div class="col-12 col-lg-4">
                 <div class="satu-card p-3 p-lg-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Sekolah</h2>
+                    <h2 class="h6 fw-bold mb-3">{{ $editingSchoolId ? 'Ubah Data Sekolah' : 'Tambah Sekolah' }}</h2>
                     <form wire:submit="saveSchool">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Kode Sekolah</label>
@@ -45,7 +45,7 @@
                             <label class="form-label small fw-semibold">Zona Waktu</label>
                             <input type="text" class="form-control" wire:model="schoolTimezone">
                         </div>
-                        <button type="submit" class="btn btn-primary w-100">Simpan Sekolah</button>
+                        <div class="d-flex gap-2"><button type="submit" class="btn btn-primary flex-grow-1">{{ $editingSchoolId ? 'Simpan Perubahan' : 'Simpan Sekolah' }}</button>@if ($editingSchoolId)<button type="button" wire:click="cancelEditSchool" class="btn btn-outline-secondary">Batal</button>@endif</div>
                     </form>
                 </div>
             </div>
@@ -54,14 +54,19 @@
                     <h2 class="h6 fw-bold mb-3">Daftar Sekolah</h2>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Kode</th><th>Nama</th><th>Timezone</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Kode</th><th>Nama</th><th>Timezone</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
                             <tbody>
                                 @foreach ($schools as $school)
                                     <tr wire:key="sch-row-{{ $school->id }}">
                                         <td class="fw-semibold">{{ $school->code }}</td>
                                         <td>{{ $school->name }}</td>
                                         <td class="small">{{ $school->timezone }}</td>
-                                        <td><span class="badge bg-info-subtle text-primary">{{ $school->status->label() }}</span></td>
+                                        <td><span class="badge {{ $school->status->value === 'active' ? 'bg-info-subtle text-primary' : 'bg-secondary-subtle text-secondary' }}">{{ $school->status->label() }}</span></td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" wire:click="editSchool({{ $school->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
+                                            <button type="button" wire:click="toggleSchoolStatus({{ $school->id }})" class="btn btn-outline-secondary btn-sm">{{ $school->status->value === 'active' ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                                            <button type="button" wire:click="deleteSchool({{ $school->id }})" wire:confirm="Hapus sekolah ini secara permanen? Hanya sekolah tanpa data terkait yang dapat dihapus." class="btn btn-outline-danger btn-sm">Hapus</button>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -109,7 +114,7 @@
                                         <td><span class="badge bg-info-subtle text-primary">{{ $class->status->label() }}</span></td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="text-secondary text-center">Belum ada data kelas.</td></tr>
+                                    <tr><td colspan="5" class="text-secondary text-center">Belum ada data kelas.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
