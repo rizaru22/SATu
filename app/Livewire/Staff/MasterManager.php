@@ -601,10 +601,15 @@ class MasterManager extends Component
             ? Student::query()->with('schoolClass')->where('school_id', $this->selectedSchoolId)->orderBy('name')->limit(100)->get()
             : collect();
 
+        $importHeaders = $this->currentImportType()->expectedHeaders();
+        if ($this->tab === 'students' && $this->importTargetClassId !== null) {
+            $importHeaders = array_values(array_diff($importHeaders, ['class_code']));
+        }
+
         return view('livewire.staff.master-manager', [
             'schools' => $schools,
-            'importBatches' => ImportBatch::query()->with('school')->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->latest()->limit(5)->get(),
-            'importHeaders' => ($headers = $this->currentImportType()->expectedHeaders()) && $this->tab === 'students' && $this->importTargetClassId !== null ? array_values(array_diff($headers, ['class_code'])) : $headers,
+            'importBatches' => ImportBatch::query()->when($this->selectedSchoolId, fn ($query) => $query->where('school_id', $this->selectedSchoolId))->latest()->limit(20)->get(),
+            'importHeaders' => $importHeaders,
             'classes' => $classes,
             'subjects' => $subjects,
             'students' => $students,
