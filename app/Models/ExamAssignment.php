@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
     'student_id',
     'username',
     'password',
+    'printable_password',
     'status',
     'issued_at',
     'issued_by',
