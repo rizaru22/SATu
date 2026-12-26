@@ -133,10 +133,29 @@
         </div>
 
     @if ($selectedExam)
+        <section class="exam-panel p-3 p-lg-4 mb-4 no-print">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                <div>
+                    <div class="small text-primary fw-semibold mb-1">UJIAN TERPILIH</div>
+                    <h2 class="h5 fw-bold mb-1">{{ $selectedExam->title }}</h2>
+                    <div class="small exam-muted">{{ $selectedExam->code }} · {{ $selectedExam->academic_year }} · {{ $selectedExam->period ?: 'Tanpa periode' }}</div>
+                </div>
+                <div class="text-md-end">
+                    <span class="badge bg-primary-subtle text-primary">{{ $selectedExam->status->label() }}</span>
+                    <div class="small exam-muted mt-1">Batas pindah tab: {{ $selectedExam->tab_switch_limit }} kali</div>
+                </div>
+            </div>
+            <div class="row g-2">
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-subjects"><span class="exam-step-number">1</span><span><strong class="d-block">Mapel &amp; kelas</strong><small class="exam-muted">Atur jadwal dan guru</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-rooms"><span class="exam-step-number">2</span><span><strong class="d-block">Sesi &amp; ruang</strong><small class="exam-muted">Buat sesi dan ruang</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-placement"><span class="exam-step-number">3</span><span><strong class="d-block">Penempatan</strong><small class="exam-muted">Tempatkan peserta</small></span></a></div>
+                <div class="col-6 col-lg-3"><a class="exam-step" href="#exam-credentials"><span class="exam-step-number">4</span><span><strong class="d-block">Kartu peserta</strong><small class="exam-muted">Terbitkan kredensial</small></span></a></div>
+            </div>
+        </section>
         <div class="row g-4 mb-4 no-print">
             <div class="col-12 col-lg-6">
-                <div class="satu-card p-3 p-lg-4 mb-4">
-                    <h2 class="h6 fw-bold mb-3">Tambah Mapel ke {{ $selectedExam->code }}</h2>
+                <div class="satu-card p-3 p-lg-4 mb-4" id="exam-subjects">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 1</span><h2 class="h6 fw-bold mb-1">Mata pelajaran &amp; kelas</h2><p class="small exam-muted mb-0">Tentukan mapel yang diujikan, guru, durasi, jadwal, dan kelas peserta.</p></div>
                     <form wire:submit="addExamSubject">
                         <div class="row g-2 mb-2">
                             <div class="col-6">
@@ -204,8 +223,9 @@
             </div>
 
             <div class="col-12 col-lg-6">
-                <div class="satu-card p-3 p-lg-4 mb-4">
-                    <h2 class="h6 fw-bold mb-3">Sesi &amp; Ruang Pelaksanaan</h2>
+                <div class="satu-card p-3 p-lg-4 mb-4" id="exam-rooms">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 2</span><h2 class="h6 fw-bold mb-1">Sesi &amp; ruang pelaksanaan</h2><p class="small exam-muted mb-0">Buat jadwal sesi terlebih dahulu, kemudian tambahkan ruang dan pengawas.</p></div>
+                    <div class="small fw-semibold text-secondary mb-2">A. Buat sesi</div>
                     <form wire:submit="createSitting" class="row g-2 mb-3 pb-3 border-bottom">
                         <div class="col-4"><input type="text" class="form-control form-control-sm text-uppercase" wire:model="sittingCode" placeholder="Kode Sesi"></div>
                         <div class="col-8"><input type="text" class="form-control form-control-sm" wire:model="sittingName" placeholder="Nama Sesi"></div>
@@ -214,6 +234,7 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Sesi</button></div>
                     </form>
 
+                    <div class="small fw-semibold text-secondary mb-2">B. Tambahkan ruang pada sesi</div>
                     <form wire:submit="createRoom" class="row g-2 mb-3 pb-3 border-bottom">
                         <div class="col-6">
                             <select class="form-select form-select-sm" wire:model="selectedSittingId">
@@ -237,7 +258,8 @@
                         <div class="col-2"><button type="submit" class="btn btn-primary btn-sm w-100">+Ruang</button></div>
                     </form>
 
-                    <form wire:submit="assignStudentRoom" class="row g-2">
+                    <div class="small fw-semibold text-secondary mb-2">C. Tempatkan peserta ke ruang</div>
+                    <form id="exam-placement" wire:submit="assignStudentRoom" class="row g-2">
                         <div class="col-5">
                             <select class="form-select form-select-sm" wire:model="placeStudentId">
                                 <option value="">-- Pilih Siswa --</option>
@@ -260,7 +282,8 @@
                     </form>
                 </div>
 
-                <div class="satu-card p-3 p-lg-4">
+                <div class="satu-card p-3 p-lg-4" id="exam-credentials">
+                    <div class="mb-3"><span class="small text-primary fw-semibold">TAHAP 4</span><h2 class="h6 fw-bold mb-1">Kredensial &amp; kartu peserta</h2><p class="small exam-muted mb-0">Terbitkan akun peserta setelah data ujian dan penempatan siap.</p></div>
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h2 class="h6 fw-bold mb-0">Kredensial &amp; Kartu Peserta</h2>
                         <button type="button" wire:click="issueCredentials" class="btn btn-primary btn-sm">Terbitkan Kredensial Baru</button>
