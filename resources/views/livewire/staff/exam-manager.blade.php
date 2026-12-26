@@ -472,14 +472,18 @@
                             <div class="list-group-item px-0">
                                 @if ($editingSittingId === $sitting->id)
                                     <form wire:submit="updateSitting" class="row g-2 align-items-center">
-                                        <div class="col-3"><input class="form-control form-control-sm text-uppercase" wire:model="editSittingCode" placeholder="Kode sesi"></div>
-                                        <div class="col-6"><input class="form-control form-control-sm" wire:model="editSittingName" placeholder="Nama sesi"></div>
-                                        <div class="col-3 d-flex gap-1">
+                                        <div class="col-12 col-md-2"><label class="form-label small mb-1">Kode sesi</label><input class="form-control form-control-sm text-uppercase" wire:model="editSittingCode" placeholder="Kode sesi"></div>
+                                        <div class="col-12 col-md-3"><label class="form-label small mb-1">Nama sesi</label><input class="form-control form-control-sm" wire:model="editSittingName" placeholder="Nama sesi"></div>
+                                        <div class="col-12 col-md-3"><label class="form-label small mb-1">Mulai</label><input type="datetime-local" class="form-control form-control-sm" wire:model="editSittingStartsAt"></div>
+                                        <div class="col-12 col-md-3"><label class="form-label small mb-1">Selesai</label><input type="datetime-local" class="form-control form-control-sm" wire:model="editSittingEndsAt"></div>
+                                        <div class="col-12 col-md-1 d-flex gap-1 align-items-end">
                                             <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
                                             <button class="btn btn-outline-secondary btn-sm" type="button" wire:click="cancelEditSitting">Batal</button>
                                         </div>
-                                        @error('editSittingCode')<div class="text-danger">{{ $message }}</div>@enderror
-                                        @error('editSittingName')<div class="text-danger">{{ $message }}</div>@enderror
+                                        @error('editSittingCode')<div class="text-danger small">{{ $message }}</div>@enderror
+                                        @error('editSittingName')<div class="text-danger small">{{ $message }}</div>@enderror
+                                        @error('editSittingStartsAt')<div class="text-danger small">{{ $message }}</div>@enderror
+                                        @error('editSittingEndsAt')<div class="text-danger small">{{ $message }}</div>@enderror
                                     </form>
                                 @else
                                     <div class="d-flex justify-content-between align-items-center gap-2">
@@ -493,14 +497,23 @@
                                         <div class="py-2 border-top">
                                             @if ($editingRoomId === $room->id)
                                                 <form wire:submit="updateRoom" class="row g-2 align-items-center">
-                                                    <div class="col-3"><input class="form-control form-control-sm text-uppercase" wire:model="editRoomCode" placeholder="Kode ruang"></div>
-                                                    <div class="col-6"><input class="form-control form-control-sm" wire:model="editRoomName" placeholder="Nama ruang"></div>
-                                                    <div class="col-3 d-flex gap-1">
+                                                    <div class="col-12 col-md-3"><label class="form-label small mb-1">Kode ruang</label><input class="form-control form-control-sm text-uppercase" wire:model="editRoomCode" placeholder="Kode ruang"></div>
+                                                    <div class="col-12 col-md-4"><label class="form-label small mb-1">Nama ruang</label><input class="form-control form-control-sm" wire:model="editRoomName" placeholder="Nama ruang"></div>
+                                                    <div class="col-12 col-md-3"><label class="form-label small mb-1">Pengawas</label>
+                                                        <select class="form-select form-select-sm" wire:model="editRoomProctorId">
+                                                            <option value="">-- Tanpa pengawas --</option>
+                                                            @foreach ($proctors as $proctor)
+                                                                <option value="{{ $proctor->id }}">{{ $proctor->name }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-12 col-md-2 d-flex gap-1 align-items-end">
                                                         <button class="btn btn-primary btn-sm" type="submit">Simpan</button>
                                                         <button class="btn btn-outline-secondary btn-sm" type="button" wire:click="cancelEditRoom">Batal</button>
                                                     </div>
-                                                    @error('editRoomCode')<div class="text-danger">{{ $message }}</div>@enderror
-                                                    @error('editRoomName')<div class="text-danger">{{ $message }}</div>@enderror
+                                                    @error('editRoomCode')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                    @error('editRoomName')<div class="text-danger small">{{ $message }}</div>@enderror
+                                                    @error('editRoomProctorId')<div class="text-danger small">{{ $message }}</div>@enderror
                                                 </form>
                                             @else
                                                 <div class="d-flex justify-content-between align-items-center gap-2">
