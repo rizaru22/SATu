@@ -242,7 +242,7 @@ class ExamManager extends Component
             'selectedClassIds' => ['array'],
             'selectedClassIds.*' => ['integer', 'exists:classes,id'],
         ]);
-        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->subjectId)->whereKeyNot($examSubject->id)->exists();
+        $duplicate = ExamSubject::query()->where('exam_id', $this->selectedExamId)->where('subject_id', $this->subjectId)->where('id', '!=', $examSubject->id)->exists();
         if ($duplicate) {
             $this->addError('subjectId', 'Mata pelajaran ini sudah ditambahkan pada ujian tersebut.');
             return;
