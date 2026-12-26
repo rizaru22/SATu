@@ -58,6 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         });
 
         Route::middleware('role:admin,teacher')->group(function (): void {
+            Route::post('/bank-soal/gambar', QuestionImageUploadController::class)->name('questions.images.store');
             Route::get('/bank-soal', QuestionBank::class)->name('questions');
             Route::get('/penilaian', GradingManager::class)->name('grading');
         });
