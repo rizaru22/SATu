@@ -506,8 +506,10 @@
             </div>
         </div>
         @if ($printableCards !== [])
-            <div class="row satu-card p-3 p-lg-4 mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+            <div class="row  mb-4 g-4">
+                <div class="col-12">
+                    <div class="satu-card p-3 p-lg-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 no-print">
                     <h2 class="h5 fw-bold mb-0">Kartu Peserta</h2>
                     <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">Cetak Kartu</button>
                 </div>
@@ -533,6 +535,10 @@
                         </div>
                     @endforeach
                 </div>
+                        </div>
+                    
+                </div>
+                
             </div>
         @endif
     @endif
