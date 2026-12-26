@@ -9,6 +9,7 @@ use App\Models\CredentialIssuanceBatch;
 use App\Models\Exam;
 use App\Models\ExamAssignment;
 use App\Models\ExamRoom;
+use App\Models\RoomStudentAssignment;
 use App\Models\ExamSitting;
 use App\Models\ExamSubject;
 use App\Models\School;
