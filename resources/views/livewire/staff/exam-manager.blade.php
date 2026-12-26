@@ -298,7 +298,7 @@
                         <h2 class="h6 fw-bold mb-1">Penempatan peserta</h2>
                         <p class="small exam-muted mb-0">Atur sesi dan ruang peserta secara individual maupun massal. Bagian ini menggunakan lebar penuh halaman.</p>
                     </div>
-                    <div class="small fw-semibold text-secondary mb-2">C. Penempatan peserta (tabel)</div>
+                    <div class="small fw-semibold text-secondary mb-2">Ringkasan kapasitas ruang</div>
                     <div class="row g-2 mb-3">
                         @foreach ($selectedExam->examSittings as $sitting)
                             @foreach ($sitting->rooms as $room)
