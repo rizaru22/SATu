@@ -260,6 +260,25 @@
 
                     <div class="small fw-semibold text-secondary mb-2">C. Penempatan peserta (tabel)</div>
                     <div class="row g-2 mb-3">
+                        @foreach ($selectedExam->examSittings as $sitting)
+                            @foreach ($sitting->rooms as $room)
+                                @php($occupied = $room->studentAssignments->whereNull('ends_at')->count())
+                                <div class="col-6 col-xl-4">
+                                    <div class="border rounded-3 p-2 small">
+                                        <div class="fw-semibold">{{ $sitting->name }} · {{ $room->code }}</div>
+                                        <div class="text-secondary">{{ $room->name }}</div>
+                                        <div class="mt-1"><strong>{{ $occupied }}</strong> / {{ $room->capacity ?? '∞' }} peserta</div>
+                                        @if ($room->capacity !== null && $occupied >= $room->capacity)
+                                            <span class="badge bg-danger-subtle text-danger">Penuh</span>
+                                        @else
+                                            <span class="badge bg-success-subtle text-success">Tersedia</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        @endforeach
+                    </div>
+                    <div class="row g-2 mb-3">
                         <div class="col-md-6">
                             <input type="search" class="form-control form-control-sm" wire:model.live.debounce.350ms="studentSearch" placeholder="Cari nama, NISN, atau nomor induk">
                         </div>
@@ -286,20 +305,20 @@
                     </form>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle">
-                            <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.placement-check').forEach(el => el.checked = this.checked)"></th><th>Peserta</th><th>Kelas</th><th>Sesi</th><th>Ruang</th><th>Aksi</th></tr></thead>
+                            <thead><tr><th>Pilih</th><th>Peserta</th><th>Kelas</th><th>Sesi</th><th>Ruang</th><th>Aksi</th></tr></thead>
                             <tbody>
                                 @forelse ($students as $student)
                                     <tr wire:key="placement-row-{{ $student->id }}">
                                         <td><input class="form-check-input placement-check" type="checkbox" value="{{ $student->id }}" wire:model="selectedStudentIds"></td>
                                         <td><div class="fw-semibold small">{{ $student->name }}</div><div class="text-secondary small">{{ $student->nisn ?? $student->student_number ?? '-' }}</div></td>
                                         <td class="small">{{ $student->schoolClass?->name ?? '-' }}</td>
-                                        <td class="small">{{ $student->activeRoomAssignment?->room?->sitting?->name ?? 'Belum ditempatkan' }}</td>
+                                        <td class="small">{{ $currentPlacements->get($student->id)?->room?->sitting?->name ?? 'Belum ditempatkan' }}</td>
                                         <td>
                                             <select class="form-select form-select-sm" wire:model="placementRoomIds.{{ $student->id }}">
                                                 <option value="">-- Pilih ruang --</option>
                                                 @foreach ($selectedExam->examSittings as $sitting)
                                                     @foreach ($sitting->rooms as $room)
-                                                        <option value="{{ $room->id }}">{{ $sitting->code }} · {{ $room->code }} — {{ $room->name }}</option>
+                                                        <option value="{{ $room->id }}" @selected(($placementRoomIds[$student->id] ?? $currentPlacements->get($student->id)?->exam_room_id) == $room->id)>{{ $sitting->code }} · {{ $room->code }} — {{ $room->name }}</option>
                                                     @endforeach
                                                 @endforeach
                                             </select>
