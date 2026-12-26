@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use App\Services\CsvImportService;
+use App\Services\DeleteSchoolService;
 use Livewire\Component;
 
 class MasterManager extends Component
@@ -289,34 +290,46 @@ class MasterManager extends Component
         session()->flash('master_notice', "Status sekolah {$school->name} berhasil diperbarui.");
     }
 
-    public function deleteSchool(int $schoolId): void
+    public function deleteSchool(int $schoolId, DeleteSchoolService $deleteSchool): void
     {
         $this->authorizeAdmin();
         $school = School::query()->findOrFail($schoolId);
+        $actor = auth()->user();
 
-        $hasRelatedData = $school->users()->exists()
-            || $school->classes()->exists()
-            || $school->students()->exists()
-            || $school->subjects()->exists()
-            || $school->exams()->exists();
-
-        if ($hasRelatedData) {
-            session()->flash('master_notice', 'Sekolah tidak dapat dihapus karena sudah memiliki data terkait. Nonaktifkan sekolah jika tidak lagi digunakan.');
+        if ((int) $actor->school_id === $schoolId) {
+            session()->flash('master_notice', 'Sekolah tidak dapat dihapus menggunakan akun yang terikat pada sekolah tersebut. Silakan gunakan akun admin pusat.');
 
             return;
         }
 
-        $school->delete();
+        $schoolName = $school->name;
+        $deleteSchool->delete($school);
 
         if ($this->selectedSchoolId === $schoolId) {
             $this->selectedSchoolId = School::query()->orderBy('name')->value('id');
+            $this->reset([
+                'editingClassId',
+                'classCode',
+                'className',
+                'classGrade',
+                'editingSubjectId',
+                'subjectCode',
+                'subjectName',
+                'editingStudentId',
+                'studentClassId',
+                'studentNisn',
+                'studentNumber',
+                'studentName',
+            ]);
+            $this->resetImport();
+            $this->importOpen = false;
         }
 
         if ($this->editingSchoolId === $schoolId) {
             $this->cancelEditSchool();
         }
 
-        session()->flash('master_notice', 'Data sekolah berhasil dihapus.');
+        session()->flash('master_notice', "Sekolah {$schoolName} beserta seluruh data terkait berhasil dihapus secara permanen.");
     }
 
     public function saveClass(): void
