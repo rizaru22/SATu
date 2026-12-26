@@ -15,6 +15,8 @@ use Livewire\Component;
 
 class QuestionBank extends Component
 {
+    use WithFileUploads;
+
     public ?int $selectedExamSubjectId = null;
 
     public ?int $sourceExamSubjectId = null;
@@ -30,6 +32,10 @@ class QuestionBank extends Component
     public string $optionC = '';
 
     public string $optionD = '';
+
+    public string $optionE = '';
+
+    public ?UploadedFile $editorImage = null;
 
     public string $correctSingle = 'A';
 
@@ -48,7 +54,20 @@ class QuestionBank extends Component
         $this->selectedExamSubjectId = $this->accessibleExamSubjectsQuery()->value('id');
     }
 
-    public function addQuestion(): void
+    public function uploadEditorImage(): void
+    {
+        $this->authorizeTeacher();
+        $this->validate([
+            'editorImage' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
+        ]);
+
+        $path = $this->editorImage->store('questions', 'public');
+        $url = Storage::disk('public')->url($path);
+        $this->reset('editorImage');
+        $this->dispatch('question-image-uploaded', url: $url);
+    }
+
+    public function addQuestion(RichTextSanitizer $sanitizer): void
     {
         $this->authorizeTeacher();
 
@@ -72,6 +91,7 @@ class QuestionBank extends Component
                 'optionB' => ['required', 'string'],
                 'optionC' => ['nullable', 'string'],
                 'optionD' => ['nullable', 'string'],
+                'optionE' => ['nullable', 'string'],
             ]);
 
             $options = array_values(array_filter([
@@ -79,11 +99,18 @@ class QuestionBank extends Component
                 ['key' => 'B', 'label' => trim($this->optionB)],
                 trim($this->optionC) !== '' ? ['key' => 'C', 'label' => trim($this->optionC)] : null,
                 trim($this->optionD) !== '' ? ['key' => 'D', 'label' => trim($this->optionD)] : null,
+                trim($this->optionE) !== '' ? ['key' => 'E', 'label' => trim($this->optionE)] : null,
             ]));
 
+            $availableKeys = array_column($options, 'key');
             if ($questionType === QuestionType::MultipleChoice) {
+                if (! in_array($this->correctSingle, $availableKeys, true)) {
+                    $this->addError('correctSingle', 'Kunci jawaban harus dipilih dari opsi yang tersedia.');
+                    return;
+                }
                 $answerKey = ['key' => $this->correctSingle];
             } else {
+                $this->correctMulti = array_values(array_intersect($this->correctMulti, $availableKeys));
                 if ($this->correctMulti === []) {
                     $this->addError('correctMulti', 'Pilih minimal satu kunci jawaban benar.');
 
@@ -109,8 +136,8 @@ class QuestionBank extends Component
         Question::query()->create([
             'exam_subject_id' => $examSubject->id,
             'type' => $questionType->value,
-            'prompt' => trim($this->prompt),
-            'options' => $options,
+            'prompt' => $sanitizer->clean($this->prompt),
+            'options' => $options !== null ? array_map(fn (array $option): array => [...$option, 'label' => $sanitizer->clean($option['label'])], $options) : null,
             'answer_key' => $answerKey,
             'accepted_answers' => $acceptedAnswers,
             'score_weight' => number_format((float) $this->scoreWeight, 2, '.', ''),
@@ -118,7 +145,7 @@ class QuestionBank extends Component
             'status' => RecordStatus::Active->value,
         ]);
 
-        $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
+        $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'optionE', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
         $this->correctSingle = 'A';
         session()->flash('question_notice', 'Soal berhasil ditambahkan ke bank soal.');
     }
