@@ -78,6 +78,16 @@ class ExamManager extends Component
 
     public ?int $placeRoomId = null;
 
+    /** @var array<int, int|string|null> */
+    public array $placementRoomIds = [];
+
+    /** @var list<int> */
+    public array $selectedStudentIds = [];
+
+    public string $studentSearch = '';
+
+    public string $placementClassFilter = '';
+
     /** @var list<array<string, mixed>> */
     public array $printableCards = [];
 
@@ -271,6 +281,41 @@ class ExamManager extends Component
             'exam_notice',
             "Batch {$result['batch']->batch_code} diterbitkan untuk {$result['batch']->recipient_count} peserta baru.",
         );
+    }
+
+    public function printAllCards(CredentialIssuanceService $credentialService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $this->printableCards = $credentialService->cardsForExam(Exam::query()->findOrFail($this->selectedExamId));
+        session()->flash('exam_notice', count($this->printableCards).' kartu peserta dimuat untuk dicetak.');
+    }
+
+    public function saveStudentPlacement(int $studentId, RoomPlacementService $placementService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $roomId = $this->placementRoomIds[$studentId] ?? null;
+        validator(['room_id' => $roomId], ['room_id' => ['required', 'integer', 'exists:exam_rooms,id']])->validate();
+        $exam = Exam::query()->findOrFail($this->selectedExamId);
+        $student = Student::query()->where('school_id', $exam->school_id)->findOrFail($studentId);
+        $room = ExamRoom::query()->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($roomId);
+        $placementService->assignOrMoveStudent($student, $room, auth()->user(), 'Penempatan melalui tabel peserta');
+        session()->flash('exam_notice', 'Penempatan peserta berhasil disimpan.');
+    }
+
+    public function saveBulkPlacements(RoomPlacementService $placementService): void
+    {
+        $this->authorizeAdmin();
+        abort_if($this->selectedExamId === null, 404);
+        $this->validate(['selectedStudentIds' => ['required', 'array', 'min:1'], 'selectedStudentIds.*' => ['integer', 'exists:students,id'], 'placeRoomId' => ['required', 'integer', 'exists:exam_rooms,id']]);
+        $exam = Exam::query()->findOrFail($this->selectedExamId);
+        $room = ExamRoom::query()->whereHas('sitting', fn ($q) => $q->where('exam_id', $exam->id))->findOrFail($this->placeRoomId);
+        $students = Student::query()->where('school_id', $exam->school_id)->whereIn('id', $this->selectedStudentIds)->get();
+        abort_if($students->count() !== count($this->selectedStudentIds), 422);
+        $placementService->assignManyToRoom($students, $room, auth()->user(), 'Penempatan massal melalui tabel peserta');
+        $this->reset(['selectedStudentIds', 'placeRoomId']);
+        session()->flash('exam_notice', $students->count().' peserta berhasil ditempatkan.');
     }
 
     public function resetParticipantPassword(int $assignmentId, CredentialIssuanceService $credentialService): void
