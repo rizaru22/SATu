@@ -28,8 +28,9 @@ class CredentialIssuanceService
     public function issueForExam(Exam $exam, User $actor, ?array $studentIds = null, ?string $notes = null): array
     {
         return DB::transaction(function () use ($exam, $actor, $studentIds, $notes): array {
+            $exam->loadMissing('school');
             $query = Student::query()
-                ->with('schoolClass')
+                ->with(['schoolClass', 'roomAssignments.room.sitting'])
                 ->where('school_id', $exam->school_id)
                 ->where('status', RecordStatus::Active->value)
                 ->whereDoesntHave('examAssignments', fn ($q) => $q->where('exam_id', $exam->id))
@@ -72,6 +73,9 @@ class CredentialIssuanceService
                     'class_name' => $student->schoolClass->name ?? '-',
                     'exam_code' => $exam->code,
                     'exam_title' => $exam->title,
+                    'school_name' => $exam->school->name,
+                    'sitting_name' => $student->roomAssignments->firstWhere('ends_at', null)?->room?->sitting?->name ?? '-',
+                    'room_name' => $student->roomAssignments->firstWhere('ends_at', null)?->room?->name ?? '-',
                     'username' => $username,
                     'password' => $plainPassword,
                 ];
@@ -96,7 +100,7 @@ class CredentialIssuanceService
     /** Return persistent printable cards for all issued participants in an exam. */
     public function cardsForExam(Exam $exam): array
     {
-        return ExamAssignment::query()->with(['student.schoolClass', 'exam'])
+        return ExamAssignment::query()->with(['student.schoolClass', 'student.roomAssignments.room.sitting', 'exam.school', 'exam'])
             ->where('exam_id', $exam->id)->orderBy('id')->get()
             ->map(fn (ExamAssignment $assignment): array => [
                 'assignment_id' => $assignment->id,
@@ -106,6 +110,9 @@ class CredentialIssuanceService
                 'class_name' => $assignment->student->schoolClass->name ?? '-',
                 'exam_code' => $assignment->exam->code,
                 'exam_title' => $assignment->exam->title,
+                'school_name' => $assignment->exam->school->name,
+                'sitting_name' => $assignment->student->roomAssignments->firstWhere('ends_at', null)?->room?->sitting?->name ?? '-',
+                'room_name' => $assignment->student->roomAssignments->firstWhere('ends_at', null)?->room?->name ?? '-',
                 'username' => $assignment->username,
                 'password' => $assignment->printable_password ? Crypt::decryptString($assignment->printable_password) : null,
             ])->all();
@@ -136,7 +143,7 @@ class CredentialIssuanceService
             );
         });
 
-        $assignment->loadMissing(['exam', 'student.schoolClass']);
+        $assignment->loadMissing(['exam.school', 'exam', 'student.schoolClass', 'student.roomAssignments.room.sitting']);
 
         return [
             'assignment_id' => $assignment->id,
@@ -146,6 +153,9 @@ class CredentialIssuanceService
             'class_name' => $assignment->student->schoolClass->name ?? '-',
             'exam_code' => $assignment->exam->code,
             'exam_title' => $assignment->exam->title,
+            'school_name' => $assignment->exam->school->name,
+            'sitting_name' => $assignment->student->roomAssignments->firstWhere('ends_at', null)?->room?->sitting?->name ?? '-',
+            'room_name' => $assignment->student->roomAssignments->firstWhere('ends_at', null)?->room?->name ?? '-',
             'username' => $assignment->username,
             'password' => $plainPassword,
         ];
