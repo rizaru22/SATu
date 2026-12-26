@@ -372,14 +372,51 @@ class ExamManager extends Component
 
         $schoolId = $selectedExam->school_id ?? $this->selectedSchoolId;
 
+        $students = $schoolId ? Student::query()
+            ->with('schoolClass')
+            ->where('school_id', $schoolId)
+            ->where('status', RecordStatus::Active->value)
+            ->when($this->studentSearch !== '', fn ($q) => $q->where(fn ($sub) => $sub
+                ->where('name', 'like', '%'.$this->studentSearch.'%')
+                ->orWhere('nisn', 'like', '%'.$this->studentSearch.'%')
+                ->orWhere('student_number', 'like', '%'.$this->studentSearch.'%')))
+            ->when($this->placementClassFilter !== '', fn ($q) => $q->where('class_id', $this->placementClassFilter))
+            ->orderBy('name')
+            ->paginate(25, ['*'], 'placementPage')
+            : collect();
+
+        $currentPlacements = $selectedExam
+            ? RoomStudentAssignment::query()
+                ->with(['room.sitting'])
+                ->whereNull('ends_at')
+                ->whereHas('room.sitting', fn ($q) => $q->where('exam_id', $selectedExam->id))
+                ->get()
+                ->keyBy('student_id')
+            : collect();
+
+        // Livewire's wire:model values take precedence over Blade's @selected.
+        // Hydrate each visible row from its active placement so both dropdowns
+        // show the persisted session and room when the page first loads.
+        foreach ($students as $student) {
+            $placement = $currentPlacements->get($student->id);
+
+            if ($placement && ! array_key_exists($student->id, $this->placementSittingIds)) {
+                $this->placementSittingIds[$student->id] = $placement->room->exam_sitting_id;
+            }
+
+            if ($placement && ! array_key_exists($student->id, $this->placementRoomIds)) {
+                $this->placementRoomIds[$student->id] = $placement->exam_room_id;
+            }
+        }
+
         return view('livewire.staff.exam-manager', [
             'schools' => School::query()->orderBy('name')->get(),
             'exams' => $exams,
             'selectedExam' => $selectedExam,
             'subjects' => $schoolId ? Subject::query()->where('school_id', $schoolId)->orderBy('name')->get() : collect(),
             'classes' => $schoolId ? SchoolClass::query()->where('school_id', $schoolId)->orderBy('code')->get() : collect(),
-            'students' => $schoolId ? Student::query()->with('schoolClass')->where('school_id', $schoolId)->where('status', RecordStatus::Active->value)->when($this->studentSearch !== '', fn ($q) => $q->where(fn ($sub) => $sub->where('name', 'like', '%'.$this->studentSearch.'%')->orWhere('nisn', 'like', '%'.$this->studentSearch.'%')->orWhere('student_number', 'like', '%'.$this->studentSearch.'%')))->when($this->placementClassFilter !== '', fn ($q) => $q->where('class_id', $this->placementClassFilter))->orderBy('name')->paginate(25, ['*'], 'placementPage') : collect(),
-            'currentPlacements' => $selectedExam ? RoomStudentAssignment::query()->with(['room.sitting'])->whereNull('ends_at')->whereHas('room.sitting', fn ($q) => $q->where('exam_id', $selectedExam->id))->get()->keyBy('student_id') : collect(),
+            'students' => $students,
+            'currentPlacements' => $currentPlacements,
             'roomSummaries' => $selectedExam ? $selectedExam->examSittings()->with('rooms.studentAssignments')->get() : collect(),
             'teachers' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Teacher->value, RoleName::Admin->value]))->orderBy('name')->get(),
             'proctors' => User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', [RoleName::Proctor->value, RoleName::Admin->value]))->orderBy('name')->get(),
