@@ -55,7 +55,6 @@ class ItemAnalysisController
                     $isBlank = $value === null || $value === '' || $value === [];
 
                     if ($type === 'essay') {
-                        $pending++;
                         continue;
                     }
 
@@ -89,6 +88,7 @@ class ItemAnalysisController
                     'position' => $sample->sourceQuestion?->position ?? $sample->position,
                     'prompt' => (string) ($snapshot['prompt'] ?? ''),
                     'type' => $type,
+                    'is_essay' => $type === 'essay',
                     'correct' => $correct,
                     'incorrect' => $incorrect,
                     'unanswered' => $unanswered,
