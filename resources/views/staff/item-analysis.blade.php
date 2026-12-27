@@ -127,8 +127,10 @@
                 || rawText.includes('$');
             const isBareLatex = /^\\[a-zA-Z]+/.test(rawText)
                 && !hasDelimiters
-                && prompt.children.length === 0;
+                && !prompt.querySelector('img, table, video, iframe');
 
+            // Prompt murni berupa LaTeX bisa terbungkus elemen HTML seperti <p>.
+            // Karena itu jangan mensyaratkan prompt.children.length === 0.
             if (isBareLatex) {
                 prompt.textContent = '\\(' + rawText + '\\)';
             }
