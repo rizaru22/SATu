@@ -19,7 +19,7 @@
     @endif
 
     <div class="row g-4">
-        <div class="col-12 col-lg-8">
+        <div class="col-12 col-lg-6">
             <div class="satu-card p-3 p-lg-4 mb-4">
                 <h2 class="h6 fw-bold mb-3">Tambah Soal Baru</h2>
                 <form wire:submit="addQuestion">
@@ -112,7 +112,7 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-6">
             <div class="satu-card p-3 p-lg-4">
                 <h2 class="h6 fw-bold mb-3">Daftar Soal Aktif ({{ $questions->count() }})</h2>
                 @forelse ($questions as $q)
