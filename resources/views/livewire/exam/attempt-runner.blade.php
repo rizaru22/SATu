@@ -3,22 +3,38 @@
     const satuRenderMath = (root = document) => {
         if (!window.katex) return;
         root.querySelectorAll('[data-latex]').forEach((node) => {
-            if (node.dataset.mathRendered === 'true') return;
+            const latex = node.dataset.latex || '';
+            const display = node.dataset.display === 'true';
+            if (node.dataset.renderedLatex === latex && node.dataset.renderedDisplay === String(display)) return;
+
             try {
-                window.katex.render(node.dataset.latex || '', node, {
+                node.replaceChildren();
+                window.katex.render(latex, node, {
                     throwOnError: false,
-                    displayMode: node.dataset.display === 'true',
+                    displayMode: display,
                     strict: 'ignore'
                 });
-                node.dataset.mathRendered = 'true';
+                node.dataset.renderedLatex = latex;
+                node.dataset.renderedDisplay = String(display);
                 node.classList.add('satu-math-rendered');
             } catch (error) {
-                node.textContent = node.dataset.latex || '';
+                node.textContent = latex;
+                delete node.dataset.renderedLatex;
+                delete node.dataset.renderedDisplay;
             }
         });
     };
     document.addEventListener('DOMContentLoaded', () => satuRenderMath(document));
-    document.addEventListener('livewire:navigated', () => satuRenderMath(document));
+    document.addEventListener('livewire:navigated', () => requestAnimationFrame(() => satuRenderMath(document)));
+    const satuMathObserver = new MutationObserver(() => {
+        requestAnimationFrame(() => satuRenderMath(document));
+    });
+    satuMathObserver.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-latex', 'data-display']
+    });
     if (window.Livewire) {
         Livewire.hook('morph.updated', () => satuRenderMath(document));
     }
@@ -29,6 +45,9 @@
 <style>
     .satu-math-rendered[data-display="true"] { display: block; text-align: center; margin: .75rem 0; }
     .question-rich-content { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+    .question-option-content { display: inline; }
+    .question-option-content p { display: inline; margin: 0; }
+    .question-option-content p + p::before { content: " "; white-space: pre; }
     .question-rich-content img { display: inline-block; max-width: 100% !important; height: auto !important; object-fit: contain; }
     .question-rich-content table { display: block; max-width: 100%; overflow-x: auto; }
     .question-rich-content iframe, .question-rich-content video { max-width: 100%; }
@@ -128,7 +147,7 @@
                                         wire:click="selectSingleOption('{{ $optKey }}')"
                                         class="btn text-start p-3 {{ $selected ? 'btn-primary' : 'btn-outline-secondary' }}"
                                     >
-                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content">{!! $optLabel !!}</span>
+                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content question-option-content">{!! $optLabel !!}</span>
                                     </button>
                                 @endforeach
                             </div>
