@@ -1,5 +1,33 @@
 <div class="container py-4">
+<script>
+    const satuRenderMath = (root = document) => {
+        if (!window.katex) return;
+        root.querySelectorAll('[data-latex]').forEach((node) => {
+            if (node.dataset.mathRendered === 'true') return;
+            try {
+                window.katex.render(node.dataset.latex || '', node, {
+                    throwOnError: false,
+                    displayMode: node.dataset.display === 'true',
+                    strict: 'ignore'
+                });
+                node.dataset.mathRendered = 'true';
+                node.classList.add('satu-math-rendered');
+            } catch (error) {
+                node.textContent = node.dataset.latex || '';
+            }
+        });
+    };
+    document.addEventListener('DOMContentLoaded', () => satuRenderMath(document));
+    document.addEventListener('livewire:navigated', () => satuRenderMath(document));
+    if (window.Livewire) {
+        Livewire.hook('morph.updated', () => satuRenderMath(document));
+    }
+</script>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
 <style>
+    .satu-math-rendered[data-display="true"] { display: block; text-align: center; margin: .75rem 0; }
     .question-rich-content img { max-width: 100%; height: auto; }
     .question-rich-content p:last-child { margin-bottom: 0; }
     .question-rich-content { overflow-wrap: anywhere; }
