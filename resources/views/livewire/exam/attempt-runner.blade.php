@@ -28,9 +28,14 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
 <style>
     .satu-math-rendered[data-display="true"] { display: block; text-align: center; margin: .75rem 0; }
-    .question-rich-content img { max-width: 100%; height: auto; }
+    .question-rich-content { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+    .question-rich-content img { display: inline-block; max-width: 100% !important; height: auto !important; object-fit: contain; }
+    .question-rich-content table { display: block; max-width: 100%; overflow-x: auto; }
+    .question-rich-content iframe, .question-rich-content video { max-width: 100%; }
+    .question-rich-content pre { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
     .question-rich-content p:last-child { margin-bottom: 0; }
-    .question-rich-content { overflow-wrap: anywhere; }
+    .question-rich-content .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+    .satu-card { min-width: 0; }
 </style>
 
     <div class="satu-card p-3 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
@@ -107,7 +112,7 @@
                             <span class="small text-secondary">{{ $saveNotice !== '' ? $saveNotice : 'Auto-save aktif' }}</span>
                         </div>
 
-                        <div class="fs-5 mb-4">{!! $snapshot['prompt'] ?? '' !!}</div>
+                        <div class="fs-5 mb-4 question-rich-content">{!! $snapshot['prompt'] ?? '' !!}</div>
 
                         @if ($qType === 'multiple_choice')
                             <div class="d-grid gap-2">
