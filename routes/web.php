@@ -45,7 +45,7 @@ Route::prefix('ujian')->name('exam.')->group(function (): void {
 // Unified staff login entry point (connected to Laravel Fortify/Auth).
 Route::get('/login', StaffLogin::class)->middleware('guest')->name('login');
 
-Route::middleware(['auth', 'verified'])->group(function (): void {
+Route::middleware('auth')->group(function (): void {
     Route::get('dashboard', StaffDashboard::class)->name('dashboard');
 
     Route::prefix('staff')->name('staff.')->group(function (): void {
