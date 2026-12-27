@@ -29,6 +29,9 @@
 <style>
     .satu-math-rendered[data-display="true"] { display: block; text-align: center; margin: .75rem 0; }
     .question-rich-content { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+    .question-option-content { display: inline; }
+    .question-option-content p { display: inline; margin: 0; }
+    .question-option-content p + p::before { content: " "; white-space: pre; }
     .question-rich-content img { display: inline-block; max-width: 100% !important; height: auto !important; object-fit: contain; }
     .question-rich-content table { display: block; max-width: 100%; overflow-x: auto; }
     .question-rich-content iframe, .question-rich-content video { max-width: 100%; }
@@ -128,7 +131,7 @@
                                         wire:click="selectSingleOption('{{ $optKey }}')"
                                         class="btn text-start p-3 {{ $selected ? 'btn-primary' : 'btn-outline-secondary' }}"
                                     >
-                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content">{!! $optLabel !!}</span>
+                                        <strong class="me-2">{{ $optKey }}.</strong> <span class="question-rich-content question-option-content">{!! $optLabel !!}</span>
                                     </button>
                                 @endforeach
                             </div>
