@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Staff;
+namespace App\Http\Controllers\Staff;
 
-use App\\Enums\\AttemptStatus;
-use App\\Enums\\GradingStatus;
-use App\\Models\\ExamSubject;
-use App\\Models\\SchoolClass;
-use App\\Models\\User;
-use Illuminate\\Contracts\\View\\View;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpKernel\\Exception\\AccessDeniedHttpException;
+use App\Enums\AttemptStatus;
+use App\Enums\GradingStatus;
+use App\Models\ExamSubject;
+use App\Models\SchoolClass;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class ItemAnalysisController
 {
@@ -54,13 +54,18 @@ class ItemAnalysisController
                     $value = $answer?->answer_payload['value'] ?? null;
                     $isBlank = $value === null || $value === '' || $value === [];
 
-                    if ($type === 'essay' || $answer === null || $answer->grading_status === GradingStatus::Pending || $answer->score_awarded === null) {
+                    if ($type === 'essay') {
                         $pending++;
                         continue;
                     }
 
-                    if ($isBlank) {
+                    if ($answer === null || $isBlank) {
                         $unanswered++;
+                        continue;
+                    }
+
+                    if ($answer->grading_status === GradingStatus::Pending || $answer->score_awarded === null) {
+                        $pending++;
                         continue;
                     }
 
