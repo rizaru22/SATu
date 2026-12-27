@@ -38,17 +38,26 @@
                         </div>
                     </div>
 
-                    <div class="mb-2">
+                    <div class="mb-3">
                         <label class="form-label small fw-semibold">Pertanyaan</label>
-                        <textarea rows="3" class="form-control @error('prompt') is-invalid @enderror" wire:model="prompt"></textarea>
-                        @error('prompt') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <div wire:ignore class="satu-rich-editor" data-satu-rich-editor data-field="prompt">
+                            <div class="satu-rich-editor__input">{!! $prompt !!}</div>
+                        </div>
+                        @error('prompt') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                        <div class="form-text">Gunakan toolbar untuk format teks atau menyisipkan gambar. Maksimal 4 MB per gambar.</div>
                     </div>
 
                     @if ($type === 'multiple_choice' || $type === 'multi_select')
-                        <div class="mb-2"><input type="text" class="form-control form-control-sm" wire:model="optionA" placeholder="Opsi A (wajib)"></div>
-                        <div class="mb-2"><input type="text" class="form-control form-control-sm" wire:model="optionB" placeholder="Opsi B (wajib)"></div>
-                        <div class="mb-2"><input type="text" class="form-control form-control-sm" wire:model="optionC" placeholder="Opsi C"></div>
-                        <div class="mb-2"><input type="text" class="form-control form-control-sm" wire:model="optionD" placeholder="Opsi D"></div>
+                        @foreach (['A', 'B', 'C', 'D', 'E'] as $optionLetter)
+                            @php($optionField = 'option'. $optionLetter)
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Opsi {{ $optionLetter }} {{ in_array($optionLetter, ['A', 'B'], true) ? '(wajib)' : '(opsional)' }}</label>
+                                <div wire:ignore class="satu-rich-editor satu-rich-editor--option" data-satu-rich-editor data-field="{{ $optionField }}">
+                                    <div class="satu-rich-editor__input">{!! $this->{$optionField} !!}</div>
+                                </div>
+                                @error($optionField) <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                            </div>
+                        @endforeach
 
                         @if ($type === 'multiple_choice')
                             <div class="mb-3">
@@ -58,12 +67,13 @@
                                     <option value="B">B</option>
                                     <option value="C">C</option>
                                     <option value="D">D</option>
+                                    <option value="E">E</option>
                                 </select>
                             </div>
                         @else
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold d-block">Kunci Jawaban (bisa lebih dari satu)</label>
-                                @foreach (['A', 'B', 'C', 'D'] as $opt)
+                                @foreach (['A', 'B', 'C', 'D', 'E'] as $opt)
                                     <div class="form-check form-check-inline" wire:key="cm-{{ $opt }}">
                                         <input class="form-check-input" type="checkbox" value="{{ $opt }}" wire:model="correctMulti" id="cm-{{ $opt }}">
                                         <label class="form-check-label small" for="cm-{{ $opt }}">{{ $opt }}</label>
@@ -111,7 +121,14 @@
                             <span class="badge bg-info-subtle text-primary">#{{ $q->position ?? $loop->iteration }} · {{ $q->type->label() }} (Bobot {{ $q->score_weight }})</span>
                             <button type="button" wire:click="deactivateQuestion({{ $q->id }})" class="btn btn-outline-danger btn-sm">Nonaktifkan</button>
                         </div>
-                        <div class="small fw-semibold mb-1">{{ $q->prompt }}</div>
+                        <div class="small fw-semibold mb-1 question-rich-content">{!! $q->prompt !!}</div>
+                        @if (is_array($q->options))
+                            <div class="small question-rich-content">
+                                @foreach ($q->options as $option)
+                                    <div class="mb-1"><strong>{{ $option['key'] ?? '' }}.</strong> {!! $option['label'] ?? '' !!}</div>
+                                @endforeach
+                            </div>
+                        @endif
                         @if ($q->copied_from_question_id)
                             <div class="small text-secondary">Salinan dari soal #{{ $q->copied_from_question_id }}</div>
                         @endif
@@ -123,3 +140,81 @@
         </div>
     </div>
 </div>
+
+@assets
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <style>
+        .satu-rich-editor .ql-editor { min-height: 110px; font-size: .95rem; }
+        .satu-rich-editor--option .ql-editor { min-height: 64px; }
+        .satu-rich-editor .ql-editor img, .question-rich-content img { max-width: 100%; height: auto; }
+        .question-rich-content p:last-child { margin-bottom: 0; }
+    </style>
+@endassets
+
+@script
+<script>
+    const initializeQuestionEditors = () => {
+        if (!window.Quill) return;
+        const componentRoot = $wire.$el;
+        componentRoot.querySelectorAll('[data-satu-rich-editor]').forEach((wrapper) => {
+            if (wrapper.dataset.initialized === 'true') return;
+            wrapper.dataset.initialized = 'true';
+            const field = wrapper.dataset.field;
+            const input = wrapper.querySelector('.satu-rich-editor__input');
+            const initialHtml = input.innerHTML;
+            const quill = new Quill(input, {
+                theme: 'snow',
+                modules: {
+                    toolbar: [
+                        ['bold', 'italic', 'underline', 'strike'],
+                        [{ header: [2, 3, false] }],
+                        [{ list: 'ordered' }, { list: 'bullet' }],
+                        [{ align: [] }],
+                        ['link', 'image'],
+                        ['clean']
+                    ]
+                }
+            });
+            quill.root.innerHTML = initialHtml;
+            quill.on('text-change', () => $wire.set(field, quill.root.innerHTML));
+            quill.getModule('toolbar').addHandler('image', () => {
+                const picker = document.createElement('input');
+                picker.type = 'file';
+                picker.accept = 'image/jpeg,image/png,image/webp,image/gif';
+                picker.click();
+                picker.addEventListener('change', async () => {
+                    const file = picker.files?.[0];
+                    if (!file) return;
+                    if (file.size > 4 * 1024 * 1024) {
+                        alert('Ukuran gambar maksimal 4 MB.');
+                        return;
+                    }
+                    const form = new FormData();
+                    form.append('image', file);
+                    try {
+                        const response = await fetch(@js(route('staff.questions.images.store')), {
+                            method: 'POST',
+                            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' },
+                            body: form
+                        });
+                        if (!response.ok) throw new Error('Gagal mengunggah gambar.');
+                        const data = await response.json();
+                        const range = quill.getSelection(true);
+                        quill.insertEmbed(range.index, 'image', data.url, 'user');
+                        quill.setSelection(range.index + 1);
+                    } catch (error) {
+                        alert(error.message || 'Gagal mengunggah gambar.');
+                    }
+                }, { once: true });
+            });
+        });
+    };
+    initializeQuestionEditors();
+    $wire.$on('question-editor-reset', () => {
+        $wire.$el.querySelectorAll('[data-satu-rich-editor] .ql-editor').forEach((editor) => {
+            editor.innerHTML = '<p><br></p>';
+        });
+    });
+</script>
+@endscript

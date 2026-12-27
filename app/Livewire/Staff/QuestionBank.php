@@ -8,6 +8,7 @@ use App\Models\ExamSubject;
 use App\Models\Question;
 use App\Models\User;
 use App\Services\QuestionDuplicationService;
+use App\Services\RichTextSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +32,8 @@ class QuestionBank extends Component
 
     public string $optionD = '';
 
+    public string $optionE = '';
+
     public string $correctSingle = 'A';
 
     /** @var list<string> */
@@ -48,7 +51,7 @@ class QuestionBank extends Component
         $this->selectedExamSubjectId = $this->accessibleExamSubjectsQuery()->value('id');
     }
 
-    public function addQuestion(): void
+    public function addQuestion(RichTextSanitizer $sanitizer): void
     {
         $this->authorizeTeacher();
 
@@ -60,6 +63,12 @@ class QuestionBank extends Component
         ]);
 
         $examSubject = $this->accessibleExamSubjectsQuery()->findOrFail($this->selectedExamSubjectId);
+        $cleanPrompt = $sanitizer->clean($this->prompt);
+        if (trim(strip_tags($cleanPrompt)) === '') {
+            $this->addError('prompt', 'Pertanyaan wajib diisi.');
+            return;
+        }
+
         $questionType = QuestionType::from($this->type);
 
         $options = null;
@@ -72,6 +81,7 @@ class QuestionBank extends Component
                 'optionB' => ['required', 'string'],
                 'optionC' => ['nullable', 'string'],
                 'optionD' => ['nullable', 'string'],
+                'optionE' => ['nullable', 'string'],
             ]);
 
             $options = array_values(array_filter([
@@ -79,11 +89,27 @@ class QuestionBank extends Component
                 ['key' => 'B', 'label' => trim($this->optionB)],
                 trim($this->optionC) !== '' ? ['key' => 'C', 'label' => trim($this->optionC)] : null,
                 trim($this->optionD) !== '' ? ['key' => 'D', 'label' => trim($this->optionD)] : null,
+                trim($this->optionE) !== '' ? ['key' => 'E', 'label' => trim($this->optionE)] : null,
             ]));
 
+            $options = array_map(fn (array $option): array => [...$option, 'label' => $sanitizer->clean($option['label'])], $options);
+            foreach (['A', 'B'] as $requiredKey) {
+                $requiredOption = collect($options)->firstWhere('key', $requiredKey);
+                if ($requiredOption === null || trim(strip_tags($requiredOption['label'])) === '') {
+                    $this->addError('option'.$requiredKey, "Opsi {$requiredKey} wajib diisi.");
+                    return;
+                }
+            }
+
+            $availableKeys = array_column($options, 'key');
             if ($questionType === QuestionType::MultipleChoice) {
+                if (! in_array($this->correctSingle, $availableKeys, true)) {
+                    $this->addError('correctSingle', 'Kunci jawaban harus dipilih dari opsi yang tersedia.');
+                    return;
+                }
                 $answerKey = ['key' => $this->correctSingle];
             } else {
+                $this->correctMulti = array_values(array_intersect($this->correctMulti, $availableKeys));
                 if ($this->correctMulti === []) {
                     $this->addError('correctMulti', 'Pilih minimal satu kunci jawaban benar.');
 
@@ -109,7 +135,7 @@ class QuestionBank extends Component
         Question::query()->create([
             'exam_subject_id' => $examSubject->id,
             'type' => $questionType->value,
-            'prompt' => trim($this->prompt),
+            'prompt' => $cleanPrompt,
             'options' => $options,
             'answer_key' => $answerKey,
             'accepted_answers' => $acceptedAnswers,
@@ -118,8 +144,9 @@ class QuestionBank extends Component
             'status' => RecordStatus::Active->value,
         ]);
 
-        $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
+        $this->reset(['prompt', 'optionA', 'optionB', 'optionC', 'optionD', 'optionE', 'correctMulti', 'shortAnswerPrimary', 'shortAnswerAlternatives']);
         $this->correctSingle = 'A';
+        $this->dispatch('question-editor-reset');
         session()->flash('question_notice', 'Soal berhasil ditambahkan ke bank soal.');
     }
 

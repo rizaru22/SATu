@@ -15,6 +15,7 @@ use App\Livewire\Staff\MasterManager;
 use App\Livewire\Staff\ProctorConsole;
 use App\Livewire\Staff\QuestionBank;
 use App\Livewire\Staff\UserManager;
+use App\Http\Controllers\QuestionImageUploadController;
 use App\Services\ParticipantAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         });
 
         Route::middleware('role:admin,teacher')->group(function (): void {
+            Route::post('/bank-soal/gambar', QuestionImageUploadController::class)->name('questions.images.store');
             Route::get('/bank-soal', QuestionBank::class)->name('questions');
             Route::get('/penilaian', GradingManager::class)->name('grading');
         });
