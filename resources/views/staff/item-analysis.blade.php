@@ -89,6 +89,9 @@
                 @if ($question['pending'] > 0)
                     <span>Belum dinilai: <strong>{{ $question['pending'] }}</strong></span>
                 @endif
+                @if ($question['is_essay'])
+                    <span>Soal esai: tidak dihitung dalam indeks benar/salah.</span>
+                @endif
                 <span>Respons tercatat: <strong>{{ $question['total'] }}</strong></span>
             </div>
         </section>
