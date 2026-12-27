@@ -68,7 +68,8 @@ class RichTextSanitizer
             $allowedAttributes = match ($tag) {
                 'a' => ['href', 'target', 'rel'],
                 'img' => ['src', 'alt', 'title', 'width', 'height'],
-                'span', 'p', 'h1', 'h2', 'h3', 'h4' => ['style'],
+                'span' => ['style', 'data-latex', 'data-display'],
+                'p', 'h1', 'h2', 'h3', 'h4' => ['style'],
                 default => [],
             };
 
@@ -101,6 +102,19 @@ class RichTextSanitizer
                         $node->removeAttribute('style');
                     } else {
                         $node->setAttribute('style', implode('; ', $safeStyles));
+                    }
+                }
+            }
+
+            if ($tag === 'span' && $node->hasAttribute('data-latex')) {
+                $latex = $node->getAttribute('data-latex');
+                if (strlen($latex) > 2000 || preg_match('/[<>]/', $latex)) {
+                    $node->removeAttribute('data-latex');
+                    $node->removeAttribute('data-display');
+                } else {
+                    $node->setAttribute('data-latex', $latex);
+                    if ($node->getAttribute('data-display') !== 'true') {
+                        $node->removeAttribute('data-display');
                     }
                 }
             }
