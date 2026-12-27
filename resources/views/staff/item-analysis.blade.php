@@ -39,6 +39,174 @@
             @page { size: A4 portrait; margin: 12mm; }
         }
     </style>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['
+<body>
+<div class="sheet">
+    <div class="actions"><button onclick="window.print()">Cetak Analisis Soal</button></div>
+    <header class="heading">
+        <h1>{{ $examSubject->exam->title }}</h1>
+        <h2>{{ $examSubject->exam->school->name }}</h2>
+    </header>
+    <hr class="rule">
+    <div class="report-title">ANALISIS BUTIR SOAL</div>
+    <div class="meta">
+        <div><strong>Mata Pelajaran:</strong> {{ $examSubject->subject->name }}</div>
+        <div><strong>Kelas:</strong> {{ $schoolClass->name }}</div>
+        <div><strong>Peserta mengumpulkan:</strong> {{ $attemptCount }} siswa</div>
+    </div>
+    <div class="summary">
+        <strong>Interpretasi tingkat kesulitan</strong>
+        <div class="legend">
+            <span><i class="dot" style="background:#198754"></i>Mudah: 70–100%</span>
+            <span><i class="dot" style="background:#d6a100"></i>Sedang: 30–69,9%</span>
+            <span><i class="dot" style="background:#dc3545"></i>Sulit: di bawah 30%</span>
+        </div>
+        <div class="note">Indeks kesulitan = jumlah jawaban benar ÷ (jawaban benar + salah) × 100%. Jawaban kosong tidak masuk penyebut. Butir esai atau yang belum dinilai ditandai belum cukup data.</div>
+    </div>
+
+    @forelse ($questions as $question)
+        @php
+            $denominator = max(1, $question['correct'] + $question['incorrect'] + $question['unanswered']);
+            $correctWidth = $question['correct'] / $denominator * 100;
+            $incorrectWidth = $question['incorrect'] / $denominator * 100;
+            $unansweredWidth = $question['unanswered'] / $denominator * 100;
+        @endphp
+        <section class="question">
+            <div class="question-head">
+                <strong>Soal #{{ $question['position'] }} · {{ strtoupper(str_replace('_', ' ', $question['type'])) }}</strong>
+                <span class="difficulty">{{ $question['difficulty_label'] }}@if ($question['difficulty_percent'] !== null) ({{ number_format($question['difficulty_percent'], 1, ',', '.') }}%)@endif</span>
+            </div>
+            <div class="prompt">{!! $question['prompt'] !!}</div>
+            <div class="bar" aria-label="Distribusi jawaban">
+                @if ($correctWidth > 0)<span class="correct" style="width:{{ $correctWidth }}%"></span>@endif
+                @if ($incorrectWidth > 0)<span class="incorrect" style="width:{{ $incorrectWidth }}%"></span>@endif
+                @if ($unansweredWidth > 0)<span class="unanswered" style="width:{{ $unansweredWidth }}%"></span>@endif
+            </div>
+            <div class="stats">
+                <span><i class="dot" style="background:#198754"></i>Benar: <strong>{{ $question['correct'] }}</strong></span>
+                <span><i class="dot" style="background:#dc3545"></i>Salah: <strong>{{ $question['incorrect'] }}</strong></span>
+                <span><i class="dot" style="background:#adb5bd"></i>Kosong: <strong>{{ $question['unanswered'] }}</strong></span>
+                @if ($question['pending'] > 0)
+                    <span>Belum dinilai: <strong>{{ $question['pending'] }}</strong></span>
+                @endif
+                @if ($question['is_essay'])
+                    <span>Soal esai: tidak dihitung dalam indeks benar/salah.</span>
+                @endif
+                <span>Respons tercatat: <strong>{{ $question['total'] }}</strong></span>
+            </div>
+        </section>
+    @empty
+        <p>Belum ada data pengerjaan yang dapat dianalisis untuk kelas ini.</p>
+    @endforelse
+
+    <p class="note"><strong>Catatan:</strong> Indeks kesulitan menunjukkan proporsi siswa yang menjawab benar, bukan ukuran mutu soal secara menyeluruh. Untuk analisis kualitas butir yang lebih lengkap, diperlukan analisis daya pembeda dan efektivitas pengecoh. Hasil ini dihitung dari jawaban pada percobaan yang sudah dikumpulkan.</p>
+    <div class="foot">Dicetak: {{ $printedAt->format('d/m/Y H:i') }}</div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const prompts = document.querySelectorAll('.prompt');
+
+        prompts.forEach((prompt) => {
+            const rawText = prompt.textContent.trim();
+            const hasMathDelimiters = /\\\\\\(|\\\\\\)|\\\\\\[|\\\\\\]|\\$/.test(rawText);
+            const looksLikeBareLatex = /^\\\\[a-zA-Z]+/.test(rawText)
+                && !hasMathDelimiters
+                && !prompt.querySelector('img, table, video, iframe');
+
+            // Beberapa soal menyimpan ekspresi LaTeX tanpa delimiter.
+            // Bungkus hanya jika seluruh isi prompt berupa ekspresi, bukan kalimat biasa.
+            if (looksLikeBareLatex && prompt.children.length === 0) {
+                prompt.textContent = '\\\\(' + rawText + '\\\\)';
+            }
+        });
+
+        if (window.MathJax?.typesetPromise) {
+            await window.MathJax.startup.promise;
+            await window.MathJax.typesetPromise(Array.from(prompts));
+        }
+    });
+</script>
+</body>
+</html>
+, '
+<body>
+<div class="sheet">
+    <div class="actions"><button onclick="window.print()">Cetak Analisis Soal</button></div>
+    <header class="heading">
+        <h1>{{ $examSubject->exam->title }}</h1>
+        <h2>{{ $examSubject->exam->school->name }}</h2>
+    </header>
+    <hr class="rule">
+    <div class="report-title">ANALISIS BUTIR SOAL</div>
+    <div class="meta">
+        <div><strong>Mata Pelajaran:</strong> {{ $examSubject->subject->name }}</div>
+        <div><strong>Kelas:</strong> {{ $schoolClass->name }}</div>
+        <div><strong>Peserta mengumpulkan:</strong> {{ $attemptCount }} siswa</div>
+    </div>
+    <div class="summary">
+        <strong>Interpretasi tingkat kesulitan</strong>
+        <div class="legend">
+            <span><i class="dot" style="background:#198754"></i>Mudah: 70–100%</span>
+            <span><i class="dot" style="background:#d6a100"></i>Sedang: 30–69,9%</span>
+            <span><i class="dot" style="background:#dc3545"></i>Sulit: di bawah 30%</span>
+        </div>
+        <div class="note">Indeks kesulitan = jumlah jawaban benar ÷ (jawaban benar + salah) × 100%. Jawaban kosong tidak masuk penyebut. Butir esai atau yang belum dinilai ditandai belum cukup data.</div>
+    </div>
+
+    @forelse ($questions as $question)
+        @php
+            $denominator = max(1, $question['correct'] + $question['incorrect'] + $question['unanswered']);
+            $correctWidth = $question['correct'] / $denominator * 100;
+            $incorrectWidth = $question['incorrect'] / $denominator * 100;
+            $unansweredWidth = $question['unanswered'] / $denominator * 100;
+        @endphp
+        <section class="question">
+            <div class="question-head">
+                <strong>Soal #{{ $question['position'] }} · {{ strtoupper(str_replace('_', ' ', $question['type'])) }}</strong>
+                <span class="difficulty">{{ $question['difficulty_label'] }}@if ($question['difficulty_percent'] !== null) ({{ number_format($question['difficulty_percent'], 1, ',', '.') }}%)@endif</span>
+            </div>
+            <div class="prompt">{!! $question['prompt'] !!}</div>
+            <div class="bar" aria-label="Distribusi jawaban">
+                @if ($correctWidth > 0)<span class="correct" style="width:{{ $correctWidth }}%"></span>@endif
+                @if ($incorrectWidth > 0)<span class="incorrect" style="width:{{ $incorrectWidth }}%"></span>@endif
+                @if ($unansweredWidth > 0)<span class="unanswered" style="width:{{ $unansweredWidth }}%"></span>@endif
+            </div>
+            <div class="stats">
+                <span><i class="dot" style="background:#198754"></i>Benar: <strong>{{ $question['correct'] }}</strong></span>
+                <span><i class="dot" style="background:#dc3545"></i>Salah: <strong>{{ $question['incorrect'] }}</strong></span>
+                <span><i class="dot" style="background:#adb5bd"></i>Kosong: <strong>{{ $question['unanswered'] }}</strong></span>
+                @if ($question['pending'] > 0)
+                    <span>Belum dinilai: <strong>{{ $question['pending'] }}</strong></span>
+                @endif
+                @if ($question['is_essay'])
+                    <span>Soal esai: tidak dihitung dalam indeks benar/salah.</span>
+                @endif
+                <span>Respons tercatat: <strong>{{ $question['total'] }}</strong></span>
+            </div>
+        </section>
+    @empty
+        <p>Belum ada data pengerjaan yang dapat dianalisis untuk kelas ini.</p>
+    @endforelse
+
+    <p class="note"><strong>Catatan:</strong> Indeks kesulitan menunjukkan proporsi siswa yang menjawab benar, bukan ukuran mutu soal secara menyeluruh. Untuk analisis kualitas butir yang lebih lengkap, diperlukan analisis daya pembeda dan efektivitas pengecoh. Hasil ini dihitung dari jawaban pada percobaan yang sudah dikumpulkan.</p>
+    <div class="foot">Dicetak: {{ $printedAt->format('d/m/Y H:i') }}</div>
+</div>
+</body>
+</html>
+], ['\\\\(', '\\\\)']],
+                displayMath: [['$', '$'], ['\\\\[', '\\\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            },
+            startup: { typeset: false }
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body>
 <div class="sheet">
