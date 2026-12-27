@@ -139,6 +139,21 @@
             </div>
         </div>
     </div>
+
+    <dialog id="satu-math-dialog" class="satu-math-dialog">
+        <h2 class="h6 fw-bold mb-2">Sisipkan Rumus Matematika</h2>
+        <p class="small text-secondary mb-3">Ketik rumus menggunakan keyboard matematika. Contoh: pecahan, akar, integral, matriks, dan pangkat.</p>
+        <math-field id="satu-math-field" virtual-keyboard-mode="onfocus" smart-mode="true"></math-field>
+        <label class="form-check mt-3 mb-3">
+            <input class="form-check-input" type="checkbox" id="satu-math-display">
+            <span class="form-check-label small">Tampilkan sebagai rumus blok (baris tersendiri)</span>
+        </label>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="satu-math-cancel">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" id="satu-math-insert">Sisipkan Rumus</button>
+        </div>
+    </dialog>
+
 </div>
 
 @assets
@@ -159,20 +174,6 @@
     </style>
 @endassets
 
-
-    <dialog id="satu-math-dialog" class="satu-math-dialog">
-        <h2 class="h6 fw-bold mb-2">Sisipkan Rumus Matematika</h2>
-        <p class="small text-secondary mb-3">Ketik rumus menggunakan keyboard matematika. Contoh: pecahan, akar, integral, matriks, dan pangkat.</p>
-        <math-field id="satu-math-field" virtual-keyboard-mode="onfocus" smart-mode="true"></math-field>
-        <label class="form-check mt-3 mb-3">
-            <input class="form-check-input" type="checkbox" id="satu-math-display">
-            <span class="form-check-label small">Tampilkan sebagai rumus blok (baris tersendiri)</span>
-        </label>
-        <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="satu-math-cancel">Batal</button>
-            <button type="button" class="btn btn-primary btn-sm" id="satu-math-insert">Sisipkan Rumus</button>
-        </div>
-    </dialog>
 
 @script
 <script>
