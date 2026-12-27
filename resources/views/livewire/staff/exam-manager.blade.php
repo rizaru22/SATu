@@ -251,6 +251,22 @@
                                 <input type="datetime-local" class="form-control" wire:model="subjectEndsAt">
                             </div>
                         </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-12 col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="shuffleQuestions" wire:model="shuffleQuestions">
+                                    <label class="form-check-label small fw-semibold" for="shuffleQuestions">Acak urutan soal</label>
+                                </div>
+                                <div class="small text-secondary ms-4">Setiap peserta mendapat urutan soal yang diacak.</div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="shuffleOptions" wire:model="shuffleOptions">
+                                    <label class="form-check-label small fw-semibold" for="shuffleOptions">Acak urutan jawaban</label>
+                                </div>
+                                <div class="small text-secondary ms-4">Urutan opsi jawaban diacak pada setiap soal.</div>
+                            </div>
+                        </div>
                         <div class="mb-3">
                             <label class="form-label small fw-semibold d-block">Kelas Peserta (kosongkan untuk semua kelas)</label>
                             @foreach ($classes as $class)
@@ -350,6 +366,20 @@
                                             <td colspan="9">
                                                 <form wire:submit="updateExamSubject" class="border rounded-3 p-3 bg-light">
                                                     <div class="fw-semibold small mb-2">Ubah pengaturan: {{ $es->subject->name }}</div>
+                                                    <div class="row g-2 mb-3">
+                                                        <div class="col-12 col-md-6">
+                                                            <div class="form-check form-switch">
+                                                                <input class="form-check-input" type="checkbox" role="switch" id="editShuffleQuestions-{{ $es->id }}" wire:model="editShuffleQuestions">
+                                                                <label class="form-check-label small fw-semibold" for="editShuffleQuestions-{{ $es->id }}">Acak urutan soal</label>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-12 col-md-6">
+                                                            <div class="form-check form-switch">
+                                                                <input class="form-check-input" type="checkbox" role="switch" id="editShuffleOptions-{{ $es->id }}" wire:model="editShuffleOptions">
+                                                                <label class="form-check-label small fw-semibold" for="editShuffleOptions-{{ $es->id }}">Acak urutan jawaban</label>
+                                                            </div>
+                                                        </div>
+                                                    </div>
                                                     <div class="row g-2 mb-2">
                                                         <div class="col-12 col-md-4">
                                                             <label class="form-label small">Mata pelajaran</label>
