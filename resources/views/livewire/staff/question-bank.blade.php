@@ -19,7 +19,7 @@
     @endif
 
     <div class="row g-4">
-        <div class="col-12 col-lg-5">
+        <div class="col-12 col-lg-8">
             <div class="satu-card p-3 p-lg-4 mb-4">
                 <h2 class="h6 fw-bold mb-3">Tambah Soal Baru</h2>
                 <form wire:submit="addQuestion">
@@ -112,7 +112,7 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-7">
+        <div class="col-12 col-lg-4">
             <div class="satu-card p-3 p-lg-4">
                 <h2 class="h6 fw-bold mb-3">Daftar Soal Aktif ({{ $questions->count() }})</h2>
                 @forelse ($questions as $q)
@@ -166,8 +166,17 @@
         .satu-rich-editor--option .ql-editor { min-height: 64px; }
         .satu-rich-editor .ql-editor img, .question-rich-content img { max-width: 100%; height: auto; }
         .question-rich-content p:last-child { margin-bottom: 0; }
-        .ql-formula-button { width: auto !important; font-size: 11px !important; }
-        .ql-formula-button::after { content: "∑"; font-weight: 700; font-size: 17px; }
+        .ql-mathformula { width: 32px !important; }
+        .ql-mathformula::after {
+            content: "∑";
+            display: inline-block;
+            color: #444;
+            font-family: Georgia, serif;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .ql-mathformula:hover::after { color: #06c; }
         .satu-math-dialog { border: 0; border-radius: 12px; padding: 1.25rem; width: min(560px, calc(100vw - 2rem)); box-shadow: 0 1rem 3rem #0003; }
         .satu-math-dialog::backdrop { background: #0b253dcc; }
         .satu-math-dialog math-field { display: block; width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 8px; padding: 10px; font-size: 1.35rem; }
