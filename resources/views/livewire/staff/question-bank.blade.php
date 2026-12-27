@@ -143,17 +143,94 @@
 
 @assets
     <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
     <style>
         .satu-rich-editor .ql-editor { min-height: 110px; font-size: .95rem; }
         .satu-rich-editor--option .ql-editor { min-height: 64px; }
         .satu-rich-editor .ql-editor img, .question-rich-content img { max-width: 100%; height: auto; }
         .question-rich-content p:last-child { margin-bottom: 0; }
+        .ql-formula-button { width: auto !important; font-size: 11px !important; }
+        .ql-formula-button::after { content: "∑"; font-weight: 700; font-size: 17px; }
+        .satu-math-dialog { border: 0; border-radius: 12px; padding: 1.25rem; width: min(560px, calc(100vw - 2rem)); box-shadow: 0 1rem 3rem #0003; }
+        .satu-math-dialog::backdrop { background: #0b253dcc; }
+        .satu-math-dialog math-field { display: block; width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 8px; padding: 10px; font-size: 1.35rem; }
     </style>
 @endassets
 
+
+    <dialog id="satu-math-dialog" class="satu-math-dialog">
+        <h2 class="h6 fw-bold mb-2">Sisipkan Rumus Matematika</h2>
+        <p class="small text-secondary mb-3">Ketik rumus menggunakan keyboard matematika. Contoh: pecahan, akar, integral, matriks, dan pangkat.</p>
+        <math-field id="satu-math-field" virtual-keyboard-mode="onfocus" smart-mode="true"></math-field>
+        <label class="form-check mt-3 mb-3">
+            <input class="form-check-input" type="checkbox" id="satu-math-display">
+            <span class="form-check-label small">Tampilkan sebagai rumus blok (baris tersendiri)</span>
+        </label>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="satu-math-cancel">Batal</button>
+            <button type="button" class="btn btn-primary btn-sm" id="satu-math-insert">Sisipkan Rumus</button>
+        </div>
+    </dialog>
+
 @script
 <script>
+
+
+    const renderQuestionMath = (root = document) => {
+        if (!window.katex) return;
+        root.querySelectorAll('[data-latex]').forEach((node) => {
+            if (node.dataset.mathRendered === 'true') return;
+            try {
+                window.katex.render(node.dataset.latex || '', node, {
+                    throwOnError: false,
+                    displayMode: node.dataset.display === 'true',
+                    strict: 'ignore'
+                });
+                node.dataset.mathRendered = 'true';
+                node.classList.add('satu-math-rendered');
+            } catch (error) {
+                node.textContent = node.dataset.latex || '';
+            }
+        });
+    };
+
+    let activeMathQuill = null;
+    let mathFieldReady = false;
+    const loadMathLive = async () => {
+        if (mathFieldReady) return;
+        await import('https://esm.run/mathlive@0.109.0');
+        mathFieldReady = true;
+    };
+    const openMathDialog = async (quill) => {
+        try {
+            await loadMathLive();
+            const dialog = document.getElementById('satu-math-dialog');
+            activeMathQuill = quill;
+            const field = document.getElementById('satu-math-field');
+            field.value = '';
+            document.getElementById('satu-math-display').checked = false;
+            dialog.showModal();
+            field.focus();
+        } catch (error) {
+            alert('Editor rumus gagal dimuat. Periksa koneksi internet.');
+        }
+    };
+    document.getElementById('satu-math-cancel').addEventListener('click', () => document.getElementById('satu-math-dialog').close());
+    document.getElementById('satu-math-insert').addEventListener('click', () => {
+        const field = document.getElementById('satu-math-field');
+        const latex = field.value.trim();
+        if (!latex || !activeMathQuill) return;
+        const range = activeMathQuill.getSelection(true) || { index: activeMathQuill.getLength() - 1 };
+        activeMathQuill.insertEmbed(range.index, 'mathformula', {
+            latex,
+            display: document.getElementById('satu-math-display').checked
+        }, 'user');
+        activeMathQuill.setSelection(range.index + 1, 0);
+        document.getElementById('satu-math-dialog').close();
+    });
+
     const initializeQuestionEditors = () => {
         if (!window.Quill) return;
         const componentRoot = $wire.$el;
@@ -163,17 +240,49 @@
             const field = wrapper.dataset.field;
             const input = wrapper.querySelector('.satu-rich-editor__input');
             const initialHtml = input.innerHTML;
+            const FormulaBlot = Quill.import('blots/embed');
+            class MathFormulaBlot extends FormulaBlot {
+                static blotName = 'mathformula';
+                static tagName = 'span';
+                static className = 'satu-math-formula';
+                static create(value) {
+                    const node = super.create();
+                    node.setAttribute('data-latex', value.latex);
+                    if (value.display) node.setAttribute('data-display', 'true');
+                    node.setAttribute('contenteditable', 'false');
+                    node.textContent = value.latex;
+                    return node;
+                }
+                static formats(node) {
+                    return { latex: node.getAttribute('data-latex') || '', display: node.getAttribute('data-display') === 'true' };
+                }
+                format(name, value) {
+                    if (name === 'mathformula' && value) {
+                        this.domNode.setAttribute('data-latex', value.latex);
+                        this.domNode.setAttribute('data-display', value.display ? 'true' : 'false');
+                    } else {
+                        super.format(name, value);
+                    }
+                }
+            }
+            if (!Quill.imports['formats/mathformula']) Quill.register(MathFormulaBlot, true);
+
             const quill = new Quill(input, {
                 theme: 'snow',
                 modules: {
-                    toolbar: [
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ header: [2, 3, false] }],
-                        [{ list: 'ordered' }, { list: 'bullet' }],
-                        [{ align: [] }],
-                        ['link', 'image'],
-                        ['clean']
-                    ]
+                    toolbar: {
+                        container: [
+                            ['bold', 'italic', 'underline', 'strike'],
+                            [{ header: [2, 3, false] }],
+                            [{ list: 'ordered' }, { list: 'bullet' }],
+                            [{ align: [] }],
+                            ['link', 'image', 'mathformula'],
+                            ['clean']
+                        ],
+                        handlers: {
+                            mathformula: () => openMathDialog(quill)
+                        }
+                    }
                 }
             });
             quill.root.innerHTML = initialHtml;
@@ -211,12 +320,15 @@
         });
     };
     initializeQuestionEditors();
+    renderQuestionMath($wire.$el);
+    loadMathLive().catch(() => {});
 
     // Livewire inserts/removes the answer editors when the question type changes.
     // Initialize newly inserted Quill instances after each component morph.
     Livewire.hook('morph.updated', ({ component }) => {
         if (component.id === $wire.__instance.id) {
             initializeQuestionEditors();
+            renderQuestionMath($wire.$el);
         }
     });
 
