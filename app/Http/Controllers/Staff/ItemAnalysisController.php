@@ -34,7 +34,7 @@ class ItemAnalysisController
                 AttemptStatus::TimedOut->value,
                 AttemptStatus::Graded->value,
             ])
-            ->with(['examAssignment.student', 'attemptQuestions.answer'])
+            ->with(['examAssignment.student', 'attemptQuestions.answer', 'attemptQuestions.sourceQuestion'])
             ->get();
 
         $questions = $attempts
@@ -86,7 +86,7 @@ class ItemAnalysisController
                 };
 
                 return [
-                    'position' => $sample->position,
+                    'position' => $sample->sourceQuestion?->position ?? $sample->position,
                     'prompt' => (string) ($snapshot['prompt'] ?? ''),
                     'type' => $type,
                     'correct' => $correct,
