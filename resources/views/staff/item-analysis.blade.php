@@ -39,6 +39,20 @@
             @page { size: A4 portrait; margin: 12mm; }
         }
     </style>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            },
+            startup: { typeset: false }
+        };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body>
 <div class="sheet">
@@ -102,5 +116,29 @@
     <p class="note"><strong>Catatan:</strong> Indeks kesulitan menunjukkan proporsi siswa yang menjawab benar, bukan ukuran mutu soal secara menyeluruh. Untuk analisis kualitas butir yang lebih lengkap, diperlukan analisis daya pembeda dan efektivitas pengecoh. Hasil ini dihitung dari jawaban pada percobaan yang sudah dikumpulkan.</p>
     <div class="foot">Dicetak: {{ $printedAt->format('d/m/Y H:i') }}</div>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const prompts = document.querySelectorAll('.prompt');
+
+        prompts.forEach((prompt) => {
+            const rawText = prompt.textContent.trim();
+            const hasDelimiters = rawText.includes('\\(')
+                || rawText.includes('\\[')
+                || rawText.includes('$');
+            const isBareLatex = /^\\[a-zA-Z]+/.test(rawText)
+                && !hasDelimiters
+                && prompt.children.length === 0;
+
+            if (isBareLatex) {
+                prompt.textContent = '\\(' + rawText + '\\)';
+            }
+        });
+
+        if (window.MathJax?.typesetPromise) {
+            await window.MathJax.startup.promise;
+            await window.MathJax.typesetPromise(Array.from(prompts));
+        }
+    });
+</script>
 </body>
 </html>
