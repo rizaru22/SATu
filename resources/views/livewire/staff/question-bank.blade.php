@@ -21,8 +21,8 @@
     <div class="row g-4">
         <div class="col-12 col-lg-6">
             <div class="satu-card p-3 p-lg-4 mb-4">
-                <h2 class="h6 fw-bold mb-3">Tambah Soal Baru</h2>
-                <form wire:submit="addQuestion">
+                <h2 class="h6 fw-bold mb-3">{{ $editingQuestionId ? "Ubah Soal #".$editingQuestionId : "Tambah Soal Baru" }}</h2>
+                <form wire:submit="{{ $editingQuestionId ? 'updateQuestion' : 'addQuestion' }}">
                     <div class="row g-2 mb-2">
                         <div class="col-7">
                             <label class="form-label small fw-semibold">Tipe Soal</label>
@@ -93,7 +93,12 @@
                         </div>
                     @endif
 
-                    <button type="submit" class="btn btn-primary w-100">Simpan Soal</button>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">{{ $editingQuestionId ? 'Simpan Perubahan' : 'Simpan Soal' }}</button>
+                        @if ($editingQuestionId)
+                            <button type="button" class="btn btn-outline-secondary" wire:click="cancelEdit">Batal</button>
+                        @endif
+                    </div>
                 </form>
             </div>
 
@@ -119,13 +124,16 @@
                     <div class="border rounded-3 p-3 mb-2" wire:key="q-card-{{ $q->id }}">
                         <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                             <span class="badge bg-info-subtle text-primary">#{{ $q->position ?? $loop->iteration }} · {{ $q->type->label() }} (Bobot {{ $q->score_weight }})</span>
-                            <button type="button" wire:click="deactivateQuestion({{ $q->id }})" class="btn btn-outline-danger btn-sm">Nonaktifkan</button>
+                            <div class="d-flex gap-1 flex-shrink-0">
+                                <button type="button" wire:click="editQuestion({{ $q->id }})" class="btn btn-outline-primary btn-sm">Ubah</button>
+                                <button type="button" wire:click="deactivateQuestion({{ $q->id }})" class="btn btn-outline-danger btn-sm">Nonaktifkan</button>
+                            </div>
                         </div>
                         <div class="small fw-semibold mb-1 question-rich-content">{!! $q->prompt !!}</div>
                         @if (is_array($q->options))
                             <div class="small question-rich-content">
                                 @foreach ($q->options as $option)
-                                    <div class="mb-1"><strong>{{ $option['key'] ?? '' }}.</strong> {!! $option['label'] ?? '' !!}</div>
+                                    <div class="mb-1 question-option-line"><strong>{{ $option['key'] ?? '' }}.</strong> <span class="question-option-content">{!! $option['label'] ?? '' !!}</span></div>
                                 @endforeach
                             </div>
                         @endif
@@ -166,6 +174,11 @@
         .satu-rich-editor--option .ql-editor { min-height: 64px; }
         .satu-rich-editor .ql-editor img, .question-rich-content img { max-width: 100%; height: auto; }
         .question-rich-content p:last-child { margin-bottom: 0; }
+        .question-option-line { display: flex; align-items: baseline; gap: .35rem; }
+        .question-option-line > strong { flex: 0 0 auto; }
+        .question-option-content { min-width: 0; }
+        .question-option-content > p { display: inline; margin: 0; }
+        .question-option-content img { vertical-align: middle; }
         .ql-mathformula { width: 32px !important; }
         .ql-mathformula::after {
             content: "∑";
@@ -305,6 +318,7 @@
                 }
             });
             quill.root.innerHTML = initialHtml;
+            wrapper.__satuQuill = quill;
             quill.on('text-change', () => $wire.set(field, quill.root.innerHTML));
             quill.getModule('toolbar').addHandler('image', () => {
                 const picker = document.createElement('input');
@@ -349,6 +363,14 @@
             initializeQuestionEditors();
             renderQuestionMath($wire.$el);
         }
+    });
+
+    $wire.$on('question-editor-load', (event) => {
+        const fields = event.detail?.fields || event.fields || {};
+        Object.entries(fields).forEach(([field, html]) => {
+            const editor = $wire.$el.querySelector('[data-field="' + field + '"]');
+            if (editor?.__satuQuill) editor.__satuQuill.root.innerHTML = html || '<p><br></p>';
+        });
     });
 
     $wire.$on('question-editor-reset', () => {
