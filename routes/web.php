@@ -16,6 +16,7 @@ use App\Livewire\Staff\ProctorConsole;
 use App\Livewire\Staff\QuestionBank;
 use App\Livewire\Staff\UserManager;
 use App\Http\Controllers\QuestionImageUploadController;
+use App\Http\Controllers\Staff\PrintGradesController;
 use App\Services\ParticipantAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
