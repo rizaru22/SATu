@@ -12,10 +12,18 @@ use App\Services\RichTextSanitizer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class QuestionBank extends Component
 {
+    use WithFileUploads;
+
+    public ?TemporaryUploadedFile $importFile = null;
+
+    public string $importType = 'multiple_choice';
     public ?int $selectedExamSubjectId = null;
 
     public ?int $sourceExamSubjectId = null;
@@ -150,6 +158,136 @@ class QuestionBank extends Component
         $this->correctSingle = 'A';
         $this->dispatch('question-editor-reset');
         session()->flash('question_notice', 'Soal berhasil ditambahkan ke bank soal.');
+    }
+
+
+    public function downloadTemplate(string $type)
+    {
+        $this->authorizeTeacher();
+        abort_unless(in_array($type, ['multiple_choice', 'multi_select', 'short_answer', 'essay'], true), 404);
+
+        $headers = match ($type) {
+            'multiple_choice', 'multi_select' => ['pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot'],
+            'short_answer' => ['pertanyaan', 'kunci_jawaban', 'jawaban_alternatif', 'bobot'],
+            'essay' => ['pertanyaan', 'bobot'],
+        };
+        $example = match ($type) {
+            'multiple_choice' => ['__CONTOH__ Apa ibu kota Indonesia?', 'Jakarta', 'Bandung', 'Surabaya', 'Medan', 'Makassar', 'A', '10'],
+            'multi_select' => ['__CONTOH__ Manakah yang termasuk bahasa pemrograman?', 'PHP', 'HTML', 'Python', 'CSS', 'JavaScript', 'A;C;E', '10'],
+            'short_answer' => ['__CONTOH__ Apa kepanjangan HTML?', 'HyperText Markup Language', 'Hyper Text Markup Language', '5'],
+            'essay' => ['__CONTOH__ Jelaskan manfaat basis data relasional!', '20'],
+        };
+
+        return response()->streamDownload(function () use ($headers, $example): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $headers);
+            fputcsv($out, $example);
+            fclose($out);
+        }, "template-soal-{$type}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function importQuestions(RichTextSanitizer $sanitizer): void
+    {
+        $this->authorizeTeacher();
+        $this->validate([
+            'selectedExamSubjectId' => ['required', 'exists:exam_subjects,id'],
+            'importType' => ['required', 'in:multiple_choice,multi_select,short_answer,essay'],
+            'importFile' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $this->accessibleExamSubjectsQuery()->findOrFail($this->selectedExamSubjectId);
+        $path = $this->importFile->getRealPath();
+        $handle = fopen($path, 'r');
+        if ($handle === false) {
+            $this->addError('importFile', 'File CSV tidak dapat dibaca.');
+            return;
+        }
+
+        $headers = fgetcsv($handle);
+        if (! is_array($headers)) {
+            fclose($handle);
+            $this->addError('importFile', 'File CSV kosong atau tidak memiliki header.');
+            return;
+        }
+        $headers = array_map(fn ($value) => strtolower(trim(preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $value))), $headers);
+        $required = match ($this->importType) {
+            'multiple_choice', 'multi_select' => ['pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot'],
+            'short_answer' => ['pertanyaan', 'kunci_jawaban', 'jawaban_alternatif', 'bobot'],
+            'essay' => ['pertanyaan', 'bobot'],
+        };
+        if (array_diff($required, $headers) !== []) {
+            fclose($handle);
+            $this->addError('importFile', 'Header tidak sesuai dengan template tipe soal yang dipilih. Unduh template yang benar.');
+            return;
+        }
+
+        $created = 0;
+        $errors = [];
+        $position = (int) Question::query()->where('exam_subject_id', $this->selectedExamSubjectId)->max('position');
+        $line = 1;
+
+        DB::transaction(function () use ($handle, $headers, $required, $sanitizer, &$created, &$errors, &$position, &$line): void {
+            while (($row = fgetcsv($handle)) !== false) {
+                $line++;
+                if (count(array_filter($row, fn ($v) => trim((string) $v) !== '')) === 0) continue;
+                $data = [];
+                foreach ($headers as $index => $header) $data[$header] = trim((string) ($row[$index] ?? ''));
+                if (str_starts_with($data['pertanyaan'] ?? '', '__CONTOH__')) continue;
+                $prompt = $sanitizer->clean($data['pertanyaan'] ?? '');
+                if (trim(strip_tags($prompt)) === '') { $errors[] = "Baris {$line}: pertanyaan wajib diisi."; continue; }
+                $weight = $data['bobot'] ?? '10';
+                if (! is_numeric($weight) || (float) $weight < 0.5 || (float) $weight > 1000) { $errors[] = "Baris {$line}: bobot harus 0,5 sampai 1000."; continue; }
+
+                $options = null; $answerKey = null; $accepted = null;
+                if (in_array($this->importType, ['multiple_choice', 'multi_select'], true)) {
+                    $options = [];
+                    foreach (['a', 'b', 'c', 'd', 'e'] as $key) {
+                        $value = trim($data['opsi_'.$key] ?? '');
+                        if ($value !== '') $options[] = ['key' => strtoupper($key), 'label' => $sanitizer->clean($value)];
+                    }
+                    if (count($options) < 2) { $errors[] = "Baris {$line}: minimal opsi A dan B harus diisi."; continue; }
+                    $available = array_column($options, 'key');
+                    $keys = array_values(array_filter(array_map('trim', preg_split('/[;,|]/', strtoupper($data['kunci_jawaban'] ?? '')) ?: [])));
+                    if ($this->importType === 'multiple_choice') {
+                        if (count($keys) !== 1 || ! in_array($keys[0], $available, true)) { $errors[] = "Baris {$line}: kunci PG harus satu huruf opsi yang tersedia."; continue; }
+                        $answerKey = ['key' => $keys[0]];
+                    } else {
+                        $keys = array_values(array_unique($keys));
+                        if ($keys === [] || array_diff($keys, $available) !== []) { $errors[] = "Baris {$line}: kunci PG kompleks harus berisi huruf opsi yang tersedia, pisahkan dengan titik koma."; continue; }
+                        $answerKey = ['keys' => $keys];
+                    }
+                } elseif ($this->importType === 'short_answer') {
+                    $answer = trim($data['kunci_jawaban'] ?? '');
+                    if ($answer === '' || mb_strlen($answer) > 255) { $errors[] = "Baris {$line}: kunci isian wajib diisi (maksimal 255 karakter)."; continue; }
+                    $answerKey = ['text' => $answer];
+                    $alternatives = array_values(array_filter(array_map('trim', explode('|', $data['jawaban_alternatif'] ?? ''))));
+                    $accepted = $alternatives ?: null;
+                }
+
+                Question::query()->create([
+                    'exam_subject_id' => $this->selectedExamSubjectId,
+                    'type' => $this->importType,
+                    'prompt' => $prompt,
+                    'options' => $options,
+                    'answer_key' => $answerKey,
+                    'accepted_answers' => $accepted,
+                    'score_weight' => number_format((float) $weight, 2, '.', ''),
+                    'position' => ++$position,
+                    'status' => RecordStatus::Active->value,
+                ]);
+                $created++;
+            }
+        });
+        fclose($handle);
+        $this->reset('importFile');
+        $this->resetValidation();
+
+        if ($errors !== []) {
+            $this->addError('importFile', "Berhasil mengimpor {$created} soal. ".count($errors)." baris dilewati: ".implode(' ', array_slice($errors, 0, 8)));
+        } else {
+            session()->flash('question_notice', "{$created} soal berhasil diimpor.");
+        }
     }
 
     public function duplicateFrom(QuestionDuplicationService $duplicationService): void

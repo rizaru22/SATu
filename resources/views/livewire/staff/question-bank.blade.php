@@ -102,6 +102,33 @@
                 </form>
             </div>
 
+            <div class="satu-card p-3 p-lg-4 mb-4">
+                <h2 class="h6 fw-bold mb-2">Import Soal dari CSV</h2>
+                <p class="small text-secondary">Pilih tipe soal, unduh template, isi data mulai baris ketiga, lalu unggah kembali. Baris contoh bertanda <code>__CONTOH__</code> otomatis dilewati.</p>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Jenis Soal</label>
+                    <select class="form-select form-select-sm" wire:model="importType">
+                        <option value="multiple_choice">Pilihan Ganda</option>
+                        <option value="multi_select">Pilihan Ganda Kompleks</option>
+                        <option value="short_answer">Isian Singkat</option>
+                        <option value="essay">Essay</option>
+                    </select>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" wire:click="downloadTemplate('multiple_choice')">Template PG</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" wire:click="downloadTemplate('multi_select')">Template PG Kompleks</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" wire:click="downloadTemplate('short_answer')">Template Isian</button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" wire:click="downloadTemplate('essay')">Template Essay</button>
+                </div>
+                <form wire:submit="importQuestions" class="border-top pt-3">
+                    <label class="form-label small fw-semibold">File CSV (maksimal 5 MB)</label>
+                    <input type="file" class="form-control form-control-sm" wire:model="importFile" accept=".csv,.txt">
+                    @error('importFile') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
+                    <div wire:loading wire:target="importFile" class="small text-secondary mt-1">Mengunggah file...</div>
+                    <button type="submit" class="btn btn-primary btn-sm mt-3" wire:loading.attr="disabled" wire:target="importQuestions,importFile">Import Soal</button>
+                </form>
+            </div>
+
             <div class="satu-card p-3 p-lg-4">
                 <h2 class="h6 fw-bold mb-2">Duplikasi Soal dari Mapel Lain</h2>
                 <form wire:submit="duplicateFrom" class="d-flex gap-2">
