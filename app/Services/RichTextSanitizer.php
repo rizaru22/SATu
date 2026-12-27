@@ -53,6 +53,26 @@ class RichTextSanitizer
             }
 
             $tag = strtolower($node->tagName);
+
+            // Persist only LaTeX, not the generated KaTeX presentation markup.
+            if ($tag === 'span' && $node->hasAttribute('data-latex')) {
+                $latex = $node->getAttribute('data-latex');
+                if (strlen($latex) > 2000 || preg_match('/[<>]/', $latex)) {
+                    $parent->removeChild($node);
+                    continue;
+                }
+
+                while ($node->firstChild) {
+                    $node->removeChild($node->firstChild);
+                }
+                $node->setAttribute('data-latex', $latex);
+                if ($node->getAttribute('data-display') !== 'true') {
+                    $node->removeAttribute('data-display');
+                }
+                $node->setAttribute('contenteditable', 'false');
+                continue;
+            }
+
             if (! in_array($tag, self::ALLOWED_TAGS, true)) {
                 if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math'], true)) {
                     $parent->removeChild($node);
