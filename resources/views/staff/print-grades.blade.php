@@ -42,8 +42,24 @@
     <hr class="rule">
     <div class="title">DAFTAR NILAI</div>
     <div class="meta">
-        <div><strong>Mata Pelajaran:</strong> {{ $examSubject->subject->name }}</div>
-        <div><strong>Kelas:</strong> {{ $schoolClass->name }}</div>
+       
+        <table>
+            <tr>
+                <td>Mata Pelajaran</td>
+                <td>:</td>
+                <td>{{ $examSubject->subject->name }}</td>
+            </tr>
+            <tr>
+                <td>Kelas</td>
+                <td>:</td>
+                <td>{{ $schoolClass->name }}</td>
+            </tr>
+            <tr>
+                <td>Tanggal</td>
+                <td>:</td>
+                <td>{{ $examSubject->exam->date->format('d/m/Y') }}</td>
+            </tr>
+        </table>
     </div>
     <table>
         <thead>
