@@ -240,7 +240,7 @@
             const field = wrapper.dataset.field;
             const input = wrapper.querySelector('.satu-rich-editor__input');
             const initialHtml = input.innerHTML;
-            const FormulaBlot = Quill.import('blots/inline');
+            const FormulaBlot = Quill.import('blots/embed');
             class MathFormulaBlot extends FormulaBlot {
                 static blotName = 'mathformula';
                 static tagName = 'span';
