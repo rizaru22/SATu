@@ -211,6 +211,15 @@
         });
     };
     initializeQuestionEditors();
+
+    // Livewire inserts/removes the answer editors when the question type changes.
+    // Initialize newly inserted Quill instances after each component morph.
+    Livewire.hook('morph.updated', ({ component }) => {
+        if (component.id === $wire.__instance.id) {
+            initializeQuestionEditors();
+        }
+    });
+
     $wire.$on('question-editor-reset', () => {
         $wire.$el.querySelectorAll('[data-satu-rich-editor] .ql-editor').forEach((editor) => {
             editor.innerHTML = '<p><br></p>';
