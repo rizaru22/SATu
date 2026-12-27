@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/bank-soal/gambar', QuestionImageUploadController::class)->name('questions.images.store');
             Route::get('/bank-soal', QuestionBank::class)->name('questions');
             Route::get('/penilaian', GradingManager::class)->name('grading');
+            Route::get('/penilaian/cetak/{examSubject}/{schoolClass}', PrintGradesController::class)->name('grading.print');
         });
 
         Route::middleware('role:admin,proctor')->group(function (): void {
