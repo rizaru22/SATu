@@ -65,6 +65,7 @@ class PrintGradesController
             'schoolClass' => $schoolClass,
             'rows' => $rows,
             'printedAt' => now(),
+            'dateExamined' => $examSubject->exam->starts_at?->format('d F Y'),  
         ]);
     }
 }

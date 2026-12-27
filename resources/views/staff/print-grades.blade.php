@@ -30,6 +30,7 @@
             th { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             @page { size: A4 portrait; margin: 15mm; }
         }
+        .align-left { text-align: left; }
     </style>
 </head>
 <body>
@@ -43,21 +44,21 @@
     <div class="title">DAFTAR NILAI</div>
     <div class="meta">
        
-        <table>
+        <table border="0" cellpadding="0" cellspacing="0">
             <tr>
                 <td>Mata Pelajaran</td>
                 <td>:</td>
-                <td>{{ $examSubject->subject->name }}</td>
+                <td class="align-left">{{ $examSubject->subject->name }}</td>
             </tr>
             <tr>
                 <td>Kelas</td>
                 <td>:</td>
-                <td>{{ $schoolClass->name }}</td>
+                <td class="align-left">{{ $schoolClass->name }}</td>
             </tr>
             <tr>
                 <td>Tanggal</td>
                 <td>:</td>
-                <td>{{ $examSubject->exam->date->format('d/m/Y') }}</td>
+                <td class="align-left">{{ $examSubject->exam->starts_at?->format('d F Y') }}</td>
             </tr>
         </table>
     </div>
