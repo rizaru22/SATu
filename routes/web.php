@@ -16,6 +16,7 @@ use App\Livewire\Staff\ProctorConsole;
 use App\Livewire\Staff\QuestionBank;
 use App\Livewire\Staff\UserManager;
 use App\Http\Controllers\QuestionImageUploadController;
+use App\Http\Controllers\Staff\PrintGradesController;
 use App\Services\ParticipantAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +63,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/bank-soal/gambar', QuestionImageUploadController::class)->name('questions.images.store');
             Route::get('/bank-soal', QuestionBank::class)->name('questions');
             Route::get('/penilaian', GradingManager::class)->name('grading');
+            Route::get('/penilaian/cetak/{examSubject}/{schoolClass}', PrintGradesController::class)->name('grading.print');
         });
 
         Route::middleware('role:admin,proctor')->group(function (): void {

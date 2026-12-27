@@ -97,7 +97,7 @@ class GradingManager extends Component
             ->get();
 
         $selectedSubject = $this->selectedExamSubjectId
-            ? $this->accessibleExamSubjectsQuery()->with(['exam', 'subject'])->find($this->selectedExamSubjectId)
+            ? $this->accessibleExamSubjectsQuery()->with(['exam', 'subject', 'classes'])->find($this->selectedExamSubjectId)
             : null;
 
         $attempts = $selectedSubject

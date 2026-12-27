@@ -31,12 +31,30 @@
                     @endif
                 </div>
             </div>
-            <div>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
                 @if ($selectedSubject->resultsPublished())
                     <button type="button" wire:click="unpublishResults" class="btn btn-outline-secondary btn-sm">Tarik Publikasi</button>
                 @else
                     <button type="button" wire:click="publishResults" class="btn btn-success btn-sm">Publikasikan Nilai</button>
                 @endif
+            </div>
+        </div>
+        <div class="satu-card p-3 mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+                <div>
+                    <strong class="small">Cetak Daftar Nilai</strong>
+                    <div class="small text-secondary">Pilih kelas untuk mencetak nilai mapel ini. Setiap kelas dicetak terpisah.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @forelse ($selectedSubject->classes as $class)
+                        <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+                           href="{{ route('staff.grading.print', [$selectedSubject->id, $class->id]) }}">
+                            <i class="bi bi-printer"></i> {{ $class->name }}
+                        </a>
+                    @empty
+                        <span class="small text-secondary">Belum ada kelas yang ditetapkan.</span>
+                    @endforelse
+                </div>
             </div>
         </div>
 
