@@ -122,9 +122,8 @@ class ExamAttemptService
         $questions = Question::query()
             ->where('exam_subject_id', $examSubject->id)
             ->where('status', RecordStatus::Active->value)
-            ->orderBy('position')
-            ->orderBy('id')
-            ->get();
+            ->get()
+            ->shuffle();
 
         if ($questions->isEmpty()) {
             throw ValidationException::withMessages([
@@ -152,10 +151,17 @@ class ExamAttemptService
             $position = 1;
 
             foreach ($questions as $question) {
+                $snapshot = $question->toParticipantSnapshot();
+
+                // Shuffle option order once per attempt. Keep original keys for grading.
+                if (is_array($snapshot['options'] ?? null) && count($snapshot['options']) > 1) {
+                    $snapshot['options'] = collect($snapshot['options'])->shuffle()->values()->all();
+                }
+
                 AttemptQuestion::query()->create([
                     'student_exam_attempt_id' => $attempt->id,
                     'source_question_id' => $question->id,
-                    'question_snapshot' => $question->toParticipantSnapshot(),
+                    'question_snapshot' => $snapshot,
                     'position' => $position++,
                     'score_weight_snapshot' => $question->score_weight,
                 ]);
