@@ -152,6 +152,7 @@
         .satu-rich-editor .ql-editor img, .question-rich-content img { max-width: 100%; height: auto; }
         .question-rich-content p:last-child { margin-bottom: 0; }
         .ql-formula-button { width: auto !important; font-size: 11px !important; }
+        .ql-formula-button::after { content: "∑"; font-weight: 700; font-size: 17px; }
         .satu-math-dialog { border: 0; border-radius: 12px; padding: 1.25rem; width: min(560px, calc(100vw - 2rem)); box-shadow: 0 1rem 3rem #0003; }
         .satu-math-dialog::backdrop { background: #0b253dcc; }
         .satu-math-dialog math-field { display: block; width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 8px; padding: 10px; font-size: 1.35rem; }
@@ -175,6 +176,25 @@
 
 @script
 <script>
+
+
+    const renderQuestionMath = (root = document) => {
+        if (!window.katex) return;
+        root.querySelectorAll('[data-latex]').forEach((node) => {
+            if (node.dataset.mathRendered === 'true') return;
+            try {
+                window.katex.render(node.dataset.latex || '', node, {
+                    throwOnError: false,
+                    displayMode: node.dataset.display === 'true',
+                    strict: 'ignore'
+                });
+                node.dataset.mathRendered = 'true';
+                node.classList.add('satu-math-rendered');
+            } catch (error) {
+                node.textContent = node.dataset.latex || '';
+            }
+        });
+    };
 
     let activeMathQuill = null;
     let mathFieldReady = false;
@@ -300,6 +320,7 @@
         });
     };
     initializeQuestionEditors();
+    renderQuestionMath($wire.$el);
     loadMathLive().catch(() => {});
 
     // Livewire inserts/removes the answer editors when the question type changes.
@@ -307,6 +328,7 @@
     Livewire.hook('morph.updated', ({ component }) => {
         if (component.id === $wire.__instance.id) {
             initializeQuestionEditors();
+            renderQuestionMath($wire.$el);
         }
     });
 
