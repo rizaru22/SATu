@@ -143,7 +143,7 @@
     <dialog id="satu-math-dialog" class="satu-math-dialog">
         <h2 class="h6 fw-bold mb-2">Sisipkan Rumus Matematika</h2>
         <p class="small text-secondary mb-3">Ketik rumus menggunakan keyboard matematika. Contoh: pecahan, akar, integral, matriks, dan pangkat.</p>
-        <math-field id="satu-math-field" virtual-keyboard-mode="onfocus" smart-mode="true"></math-field>
+        <math-field id="satu-math-field" math-virtual-keyboard-policy="manual" smart-mode="true"></math-field>
         <label class="form-check mt-3 mb-3">
             <input class="form-check-input" type="checkbox" id="satu-math-display">
             <span class="form-check-label small">Tampilkan sebagai rumus blok (baris tersendiri)</span>
@@ -180,6 +180,11 @@
         .satu-math-dialog { border: 0; border-radius: 12px; padding: 1.25rem; width: min(560px, calc(100vw - 2rem)); box-shadow: 0 1rem 3rem #0003; }
         .satu-math-dialog::backdrop { background: #0b253dcc; }
         .satu-math-dialog math-field { display: block; width: 100%; min-height: 64px; border: 1px solid #ced4da; border-radius: 8px; padding: 10px; font-size: 1.35rem; }
+        /* Keep the virtual keyboard inside the dialog's top layer and hide its duplicate toggle. */
+        .satu-math-dialog { overflow: visible; }
+        .satu-math-dialog math-field::part(virtual-keyboard-toggle) { display: none; }
+        .satu-math-dialog math-field::part(menu-toggle) { display: flex; }
+        .satu-math-dialog { --keyboard-zindex: 10000; }
     </style>
 @endassets
 
@@ -221,8 +226,12 @@
             const field = document.getElementById('satu-math-field');
             field.value = '';
             document.getElementById('satu-math-display').checked = false;
+            // MathLive normally mounts its keyboard under <body>, behind native dialogs.
+            // Mount it inside this dialog so it participates in the dialog top layer.
+            window.mathVirtualKeyboard.container = dialog;
             dialog.showModal();
             field.focus();
+            window.mathVirtualKeyboard.show();
         } catch (error) {
             alert('Editor rumus gagal dimuat. Periksa koneksi internet.');
         }
