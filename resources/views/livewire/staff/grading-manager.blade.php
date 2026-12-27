@@ -47,10 +47,16 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     @forelse ($selectedSubject->classes as $class)
-                        <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
-                           href="{{ route('staff.grading.print', [$selectedSubject->id, $class->id]) }}">
-                            <i class="bi bi-printer"></i> {{ $class->name }}
-                        </a>
+                        <div class="d-flex flex-wrap gap-1 align-items-center">
+                            <a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener"
+                               href="{{ route('staff.grading.print', [$selectedSubject->id, $class->id]) }}">
+                                <i class="bi bi-printer"></i> Cetak {{ $class->name }}
+                            </a>
+                            <a class="btn btn-outline-success btn-sm" target="_blank" rel="noopener"
+                               href="{{ route('staff.grading.analysis', [$selectedSubject->id, $class->id]) }}">
+                                <i class="bi bi-bar-chart"></i> Analisis {{ $class->name }}
+                            </a>
+                        </div>
                     @empty
                         <span class="small text-secondary">Belum ada kelas yang ditetapkan.</span>
                     @endforelse
