@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers\\Staff;
+namespace App\Http\Controllers\Staff;
 
-use App\\Enums\\AttemptStatus;
-use App\\Models\\ExamSubject;
-use App\\Models\\SchoolClass;
-use App\\Models\\User;
-use Illuminate\\Contracts\\View\\View;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpKernel\\Exception\\AccessDeniedHttpException;
+use App\Enums\AttemptStatus;
+use App\Models\ExamSubject;
+use App\Models\SchoolClass;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class PrintGradesController
 {
