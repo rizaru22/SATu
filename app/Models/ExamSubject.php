@@ -37,6 +37,8 @@ use Illuminate\Support\Carbon;
     'starts_at',
     'ends_at',
     'duration_minutes',
+    'shuffle_questions',
+    'shuffle_options',
     'status',
     'results_published_at',
     'published_by',
@@ -55,6 +57,8 @@ class ExamSubject extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'duration_minutes' => 'integer',
+            'shuffle_questions' => 'boolean',
+            'shuffle_options' => 'boolean',
             'status' => ExamStatus::class,
             'results_published_at' => 'datetime',
         ];
