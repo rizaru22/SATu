@@ -119,11 +119,13 @@ class ExamAttemptService
 
         $this->roomTokens->verifyToken($placement->room, $roomToken, $assignment);
 
-        $questions = Question::query()
+        $questionQuery = Question::query()
             ->where('exam_subject_id', $examSubject->id)
-            ->where('status', RecordStatus::Active->value)
-            ->get()
-            ->shuffle();
+            ->where('status', RecordStatus::Active->value);
+
+        $questions = $examSubject->shuffle_questions
+            ? $questionQuery->get()->shuffle()
+            : $questionQuery->orderBy('position')->orderBy('id')->get();
 
         if ($questions->isEmpty()) {
             throw ValidationException::withMessages([
@@ -154,7 +156,7 @@ class ExamAttemptService
                 $snapshot = $question->toParticipantSnapshot();
 
                 // Shuffle option order once per attempt. Keep original keys for grading.
-                if (is_array($snapshot['options'] ?? null) && count($snapshot['options']) > 1) {
+                if ($examSubject->shuffle_options && is_array($snapshot['options'] ?? null) && count($snapshot['options']) > 1) {
                     $snapshot['options'] = collect($snapshot['options'])->shuffle()->values()->all();
                 }
 
