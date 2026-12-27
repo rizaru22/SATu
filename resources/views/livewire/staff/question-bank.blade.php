@@ -366,7 +366,7 @@
     });
 
     $wire.$on('question-editor-load', (event) => {
-        const fields = event.fields || {};
+        const fields = event.detail?.fields || event.fields || {};
         Object.entries(fields).forEach(([field, html]) => {
             const editor = $wire.$el.querySelector('[data-field="' + field + '"]');
             if (editor?.__satuQuill) editor.__satuQuill.root.innerHTML = html || '<p><br></p>';
