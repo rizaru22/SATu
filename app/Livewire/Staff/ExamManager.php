@@ -50,6 +50,10 @@ class ExamManager extends Component
 
     public int $durationMinutes = 60;
 
+    public bool $shuffleQuestions = true;
+
+    public bool $shuffleOptions = true;
+
     public ?int $editingExamSubjectId = null;
 
     public string $editSubjectStartsAt = '';
@@ -61,6 +65,10 @@ class ExamManager extends Component
     public ?int $editTeacherId = null;
 
     public int $editDurationMinutes = 60;
+
+    public bool $editShuffleQuestions = true;
+
+    public bool $editShuffleOptions = true;
 
     /** @var list<int> */
     public array $editSelectedClassIds = [];
@@ -219,6 +227,8 @@ class ExamManager extends Component
             [
                 'teacher_id' => $this->teacherId,
                 'duration_minutes' => $this->durationMinutes,
+                'shuffle_questions' => $this->shuffleQuestions,
+                'shuffle_options' => $this->shuffleOptions,
                 'starts_at' => $this->subjectStartsAt !== '' ? $this->subjectStartsAt : null,
                 'ends_at' => $this->subjectEndsAt !== '' ? $this->subjectEndsAt : null,
                 'status' => ExamStatus::Active->value,
@@ -227,6 +237,8 @@ class ExamManager extends Component
 
         $examSubject->classes()->sync($this->selectedClassIds);
         $this->reset(['subjectId', 'teacherId', 'selectedClassIds']);
+        $this->shuffleQuestions = true;
+        $this->shuffleOptions = true;
         session()->flash('exam_notice', 'Mapel ujian berhasil ditambahkan.');
     }
 
@@ -238,6 +250,8 @@ class ExamManager extends Component
         $this->editSubjectId = $examSubject->subject_id;
         $this->editTeacherId = $examSubject->teacher_id;
         $this->editDurationMinutes = $examSubject->duration_minutes;
+        $this->editShuffleQuestions = $examSubject->shuffle_questions;
+        $this->editShuffleOptions = $examSubject->shuffle_options;
         $this->editSubjectStartsAt = $examSubject->starts_at?->format('Y-m-d\\TH:i') ?? '';
         $this->editSubjectEndsAt = $examSubject->ends_at?->format('Y-m-d\\TH:i') ?? '';
         $this->editSelectedClassIds = $examSubject->classes->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -252,6 +266,8 @@ class ExamManager extends Component
             'editSubjectId' => ['required', Rule::exists('subjects', 'id')->where('school_id', Exam::query()->findOrFail($this->selectedExamId)->school_id)],
             'editTeacherId' => ['nullable', 'exists:users,id'],
             'editDurationMinutes' => ['required', 'integer', 'min:5', 'max:480'],
+            'editShuffleQuestions' => ['required', 'boolean'],
+            'editShuffleOptions' => ['required', 'boolean'],
             'editSubjectStartsAt' => ['nullable', 'date'],
             'editSubjectEndsAt' => ['nullable', 'date', 'after_or_equal:editSubjectStartsAt'],
             'editSelectedClassIds' => ['array'],
@@ -267,6 +283,8 @@ class ExamManager extends Component
             'subject_id' => $this->editSubjectId,
             'teacher_id' => $this->editTeacherId,
             'duration_minutes' => $this->editDurationMinutes,
+            'shuffle_questions' => $this->editShuffleQuestions,
+            'shuffle_options' => $this->editShuffleOptions,
             'starts_at' => $this->editSubjectStartsAt !== '' ? $this->editSubjectStartsAt : null,
             'ends_at' => $this->editSubjectEndsAt !== '' ? $this->editSubjectEndsAt : null,
         ]);
@@ -288,7 +306,7 @@ class ExamManager extends Component
 
     public function cancelEditExamSubject(): void
     {
-        $this->reset(['editingExamSubjectId', 'editSubjectId', 'editTeacherId', 'editDurationMinutes', 'editSubjectStartsAt', 'editSubjectEndsAt', 'editSelectedClassIds']);
+        $this->reset(['editingExamSubjectId', 'editSubjectId', 'editTeacherId', 'editDurationMinutes', 'editShuffleQuestions', 'editShuffleOptions', 'editSubjectStartsAt', 'editSubjectEndsAt', 'editSelectedClassIds']);
         $this->editDurationMinutes = 60;
         $this->resetValidation();
     }
