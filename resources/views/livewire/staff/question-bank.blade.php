@@ -168,7 +168,7 @@
     <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
     <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
     <style>
         .satu-rich-editor .ql-editor { min-height: 110px; font-size: .95rem; }
         .satu-rich-editor--option .ql-editor { min-height: 64px; }
@@ -282,7 +282,15 @@
                     node.setAttribute('data-latex', value.latex);
                     if (value.display) node.setAttribute('data-display', 'true');
                     node.setAttribute('contenteditable', 'false');
-                    node.textContent = value.latex;
+                    if (window.katex) {
+                        window.katex.render(value.latex, node, {
+                            throwOnError: false,
+                            displayMode: Boolean(value.display),
+                            strict: 'ignore'
+                        });
+                    } else {
+                        node.textContent = value.latex;
+                    }
                     return node;
                 }
                 static formats(node) {
@@ -354,6 +362,7 @@
     };
     initializeQuestionEditors();
     renderQuestionMath($wire.$el);
+    if (window.katex) requestAnimationFrame(() => renderQuestionMath($wire.$el));
     loadMathLive().catch(() => {});
 
     // Livewire inserts/removes the answer editors when the question type changes.
