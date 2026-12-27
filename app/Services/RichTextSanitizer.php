@@ -87,8 +87,14 @@ class RichTextSanitizer
                     }
                 }
 
-                if ($name === 'src' && ($tag !== 'img' || ! str_starts_with($attribute->value, '/storage/questions/'))) {
-                    $node->removeAttribute('src');
+                if ($name === 'src') {
+                    $imagePath = parse_url($attribute->value, PHP_URL_PATH);
+                    if ($tag !== 'img' || ! is_string($imagePath) || ! str_starts_with($imagePath, '/storage/questions/')) {
+                        $node->removeAttribute('src');
+                    } else {
+                        // Normalize absolute Storage::url() values to a portable path.
+                        $node->setAttribute('src', $imagePath);
+                    }
                 }
 
                 if ($name === 'style') {
