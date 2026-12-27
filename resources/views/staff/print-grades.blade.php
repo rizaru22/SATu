@@ -17,6 +17,13 @@
         .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-bottom: 14px; }
         table { width: 100%; border-collapse: collapse; }
         th, td { border: 1px solid #555; padding: 8px 10px; text-align: left; }
+        .meta-table { width: auto; border-collapse: collapse; }
+        .meta-table tr,
+        .meta-table td { border: 0 !important; }
+        .meta-table td { padding: 5px 8px; vertical-align: top; }
+        .meta-table td:first-child { width: 130px; text-align: left; }
+        .meta-table td:nth-child(2) { width: 15px; text-align: center; }
+        .meta-table td:nth-child(3) { text-align: left; }
         th { background: #f0f2f4; }
         td:first-child, th:first-child { width: 48px; text-align: center; }
         td:nth-child(3), th:nth-child(3), td:nth-child(4), th:nth-child(4) { text-align: center; }
@@ -44,7 +51,7 @@
     <div class="title">DAFTAR NILAI</div>
     <div class="meta">
        
-        <table border="0" cellpadding="0" cellspacing="0">
+        <table class="meta-table">
             <tr>
                 <td>Mata Pelajaran</td>
                 <td>:</td>
@@ -58,7 +65,7 @@
             <tr>
                 <td>Tanggal</td>
                 <td>:</td>
-                <td class="align-left">{{ $examSubject->exam->starts_at?->format('d F Y') }}</td>
+                <td class="align-left">{{ $dateExamined ?? '-' }}</td>
             </tr>
         </table>
     </div>
@@ -84,7 +91,7 @@
             @endforelse
         </tbody>
     </table>
-    <div class="foot">Dicetak: {{ $printedAt->format('d/m/Y H:i') }}</div>
+    <div class="foot">Dicetak: {{ $printedAt?->format('d/m/Y H:i') ?? '-' }}</div>
 </div>
 </body>
 </html>
